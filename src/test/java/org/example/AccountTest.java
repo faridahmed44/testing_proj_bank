@@ -29,10 +29,10 @@ public class AccountTest {
         assertFalse(a.deposit(0));
         assertEquals(1000, a.getBalance(), D);
     }
-    @Test void deposit_suspended_is_allowed() {      // Closed=false in a non-Verified state
+    @Test void deposit_suspended_account() {         // D1 true via Suspended ("View only" per state table, BL-03)
         Account a = new Account(1000, "Suspended");
-        assertTrue(a.deposit(50));
-        assertEquals(1050, a.getBalance(), D);
+        assertFalse(a.deposit(50));
+        assertEquals(1000, a.getBalance(), D);
     }
 
     // ---------- withdraw(): D2 = (Closed || Suspended), D3 = (amount > balance) ----------
@@ -60,5 +60,20 @@ public class AccountTest {
         Account a = new Account(1000, "Verified");
         assertTrue(a.withdraw(1000));
         assertEquals(0, a.getBalance(), D);
+    }
+    @Test void withdraw_negative_amount() {          // D4 true (BL-01: used to ADD money to the balance)
+        Account a = new Account(1000, "Verified");
+        assertFalse(a.withdraw(-50));
+        assertEquals(1000, a.getBalance(), D);
+    }
+    @Test void withdraw_zero_amount() {              // D4 boundary
+        Account a = new Account(1000, "Verified");
+        assertFalse(a.withdraw(0));
+        assertEquals(1000, a.getBalance(), D);
+    }
+    @Test void withdraw_smallest_positive_amount() { // D4 false just above the boundary
+        Account a = new Account(1000, "Verified");
+        assertTrue(a.withdraw(0.01));
+        assertEquals(999.99, a.getBalance(), D);
     }
 }

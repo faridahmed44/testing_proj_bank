@@ -10,13 +10,15 @@ public class Account {
     }
 
     public boolean deposit(double amount) {
-        if (status.equals("Closed") || amount <= 0) return false;   // D1
+        // D1 - Suspended is "View only" per the state table, so deposits are blocked too (bug fix BL-03)
+        if (status.equals("Closed") || status.equals("Suspended") || amount <= 0) return false;
         balance += amount;
         return true;
     }
 
     public boolean withdraw(double amount) {
         if (status.equals("Closed") || status.equals("Suspended")) return false; // D2
+        if (amount <= 0) return false;                                            // D4 - bug fix BL-01: reject zero/negative
         if (amount > balance) return false;                                       // D3
         balance -= amount;
         return true;

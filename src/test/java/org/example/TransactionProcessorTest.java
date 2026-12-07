@@ -36,6 +36,12 @@ public class TransactionProcessorTest {
         assertEquals(100, a.getBalance(), D);                  // money returned
         assertEquals(0, b.getBalance(), D);
     }
+    @Test void transfer_destination_suspended_rolls_back() {   // T4 true via Suspended destination (BL-03)
+        Account a = new Account(100, "Verified"), b = new Account(0, "Suspended");
+        assertFalse(tp.transfer(a, b, 50));
+        assertEquals(100, a.getBalance(), D);                  // money returned
+        assertEquals(0, b.getBalance(), D);
+    }
     @Test void transfer_success() {                            // all false -> return true
         Account a = new Account(100, "Verified"), b = new Account(20, "Verified");
         assertTrue(tp.transfer(a, b, 50));
