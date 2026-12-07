@@ -23,5 +23,6 @@ public class Account {
     }
 
     public double getBalance() { return balance; }
+    public String getStatus() { return status; }   // added for Section E (credit score check needs the status)
     public void setStatus(String status) { this.status = status; }
 }
