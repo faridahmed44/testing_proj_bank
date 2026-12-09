@@ -88,8 +88,8 @@ Because of parameterized tests, the 26 IDs above expand to **68 JUnit executions
 |-------|-----|----------|--------|
 | **Red** | Member 4 | Ran the full suite against the stub (every method throws `UnsupportedOperationException`) | **68 / 68 credit tests fail**, the 16 existing Account/TransactionProcessor tests still pass |
 | Red check | Member 4 | Ran the tests against a throwaway reference implementation (not committed) to make sure every test can pass | 84 / 84 pass, so the tests are consistent with each other |
-| **Green** | Member 5 | Implement `CreditScoreChecker` until all 68 pass | *to fill in: screenshot of the green run* |
-| **Refactor** | Member 5 | Clean up (e.g. one band table, no duplicate checks) and re-run | *to fill in* |
+| **Green** | Member 5 | Implemented `CreditScoreChecker` in `f47a04b` and ran the full suite | 84 passed, including all 68 credit checks |
+| **Refactor** | Member 5 | Shared the rating and limit rules in `843458d` and reran the full suite | 84 passed with the default locale and 84 passed with the German locale |
 | Review | Member 4 | Checklist in section 6 | *to fill in* |
 
 > Add screenshots of the red run (IntelliJ: right-click `CreditScoreCheckerTest` → Run) and of the green run here for the final report.
@@ -111,3 +111,13 @@ Because of parameterized tests, the 26 IDs above expand to **68 JUnit executions
 1. Score range 300–850 and the limits are **our own design choices**, because the brief only names the feature. Confirm with the instructor if needed.
 2. `Account.getStatus()` was added (a read-only getter, does not change behavior). Member 3 should keep it if they rework the state model.
 3. Once Member 3 adds real state transitions (`verify()`, `suspend()`, `appeal()`, `close()`), TDD-13 can switch from `setStatus(...)` to those methods.
+
+## 8. Member 5 TDD Summary
+
+**Red.** I ran `mvn clean test` on Member 4's handoff commit, `59e4605`, before editing the stub. The 16 existing account and transaction tests passed. All 68 credit-score executions failed as expected. Maven reported 13 assertion failures where a test expected an `IllegalArgumentException` but got the stub exception, and 55 errors where the stub exception reached the test directly.
+
+**Green.** I implemented the five checker methods against the existing tests. I used 670 as the inclusive approval threshold and required the exact `Verified` status. For the dashboard result, I checked for a missing account before validating the score, then checked status before applying the score threshold. Valid scores still produce a rating when credit is denied. Approved results use two decimal places with `Locale.US`, and the checker only reads account state. The full suite passed all 84 tests in `f47a04b`.
+
+**Refactor.** I separated classification of an already validated score from public input validation, named the band boundaries, and shared one rating-to-limit mapping between the limit lookup and the dashboard result. The approval path now reuses the rating it already calculated. It also avoids reading the account status a second time. The full suite passed all 84 tests in `843458d`. It also passed all 84 with the JVM set to German using `mvn -Duser.language=de -Duser.country=DE clean test`.
+
+**What I learned.** The paired tests for 669 and 670 made the inclusive cutoff explicit. The combined invalid-score and suspended-account case showed that validation order affects the message the user sees. Keeping the original tests intact gave me the same checks before and after refactoring, including the check that the account balance and status stay unchanged.
