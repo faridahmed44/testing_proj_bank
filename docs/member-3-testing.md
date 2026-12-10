@@ -2,7 +2,7 @@
 
 ## Section D — Account lifecycle
 
-The Word guidelines' Section 3 transition table supplies the legal source and target states. The handout's written transition list and the supplied Java package use the aliases Verify and AdminAction. The diagrams conflict with each other about suspension and appeal. This suite uses Suspended → Verified for Appeal and treats Closed as terminal. For the conflicting suspended deposit rule, it follows the term project's view-only state table, the Word guidelines' state description, and the repository's existing suspended-deposit test. The scenario assumes an authorized event after the corresponding business guard has been satisfied.
+The main term project PDF is the primary reference. Its written transition list explicitly places Appeal on Suspended → Verified, and its State-Based Testing table specifies view-only access for Suspended accounts. These written rules govern the tests where the diagrams or sample code differ. Closed is terminal. Section 3 of the Word guidelines supplies the detailed guard conditions and distinguishes AdminReject from AdminClose. The test scenarios assume authorized events after the applicable business guards have been satisfied.
 
 Registration is modeled by constructing an Unverified account. KYC evaluation, fee collection, and real-time synchronization with an administrator screen are outside the account transition API. The legacy unrestricted status setter was removed so existing account instances change state through the transition API.
 
