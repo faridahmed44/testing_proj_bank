@@ -2,13 +2,13 @@
 
 ## Section D — Account lifecycle
 
-The main term project PDF is the primary reference. Its written transition list explicitly places Appeal on Suspended → Verified, and its State-Based Testing table specifies view-only access for Suspended accounts. These written rules govern the tests where the diagrams or sample code differ. Closed is terminal. Section 3 of the Word guidelines supplies the detailed guard conditions and distinguishes AdminReject from AdminClose. The test scenarios assume authorized events after the applicable business guards have been satisfied.
+I tested how an account changes state and which transactions it can perform in each state. I followed the written rules in the project PDF and used Section 3 of the Word guidelines for the details of each event. The tests expect Appeal to move a Suspended account back to Verified. A Closed account stays Closed.
 
-Registration is modeled by constructing an Unverified account. KYC evaluation, fee collection, and real-time synchronization with an administrator screen are outside the account transition API. The legacy unrestricted status setter was removed so existing account instances change state through the transition API.
+For registration, I started with an Unverified account. For events such as AdminVerify and Appeal, the tests start after the KYC check or fee payment and check what happens to the account when it receives the event.
 
 ### Transition matrix
 
-Each cell states the expected outcome and resulting state. Rejection returns false. Acceptance returns true. Each matrix case starts at $1,000 and checks that the balance stays at $1,000. Actual results matched every cell.
+Each test starts with $1,000. I checked whether the event was accepted, what state the account ended up in, and whether its balance stayed at $1,000. All tested combinations passed.
 
 | Starting state | Verify / AdminVerify | Violation | AdminReject | AdminClose | Appeal | AdminAction |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ The account starts with $1,000. Each row exercises a $100 deposit followed by a 
 | Suspended | Reject both, $1,000 | Disabled, handler rejects | Matched |
 | Closed | Reject both, $1,000 | Disabled, handler rejects | Matched |
 
-The chained scenario verifies a new Unverified account, suspends it, attempts a withdrawal, appeals, withdraws $50 and then closes it. The suspended withdrawal failed at $1,000. Appeal restored Verified access and the next withdrawal left $950. After closure, both an appeal and deposit failed, leaving the account Closed at $950.
+I also ran several events on the same account. After verification and suspension, a $50 withdrawal was rejected and the balance stayed at $1,000. After Appeal, the withdrawal succeeded and the balance became $950. I then closed the account and tried another appeal and deposit. Both were rejected, and the balance stayed at $950.
 
 Transfer coverage here concerns state-dependent access in the existing HTML. Its current $5,000 per-transfer constant differs from the Word guidelines' $1,000 per-transaction and daily limit. Browser balances are local to the prototype.
 
@@ -46,7 +46,7 @@ The supplied sample checks for Closed status and an invalid amount, so a positiv
 
 ## Deposit integration
 
-The simulated GUI sends a deposit request to the Java ClientController. A stub supplies account lookup and records calls. The controller enforces input validation before lookup and delegates state checks and balance updates to the real Account. The simulated GUI displays the controller response. The separate Selenium checks exercise the static browser UI, which has its own JavaScript balance and does not call this controller.
+I simulated a click on Deposit and sent the request to the Java controller. A stub returned the account for ACC-1001 and counted how often the controller looked it up. The controller checked the amount, and the real Account handled the deposit. I checked the message and balance shown by the simulated screen. I also used Selenium to check the buttons on the HTML pages, which run their own JavaScript.
 
 | Case | Preconditions and input | Expected notification and result | Actual |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ The simulated GUI sends a deposit request to the Java ClientController. A stub s
 
 ## Mutation Task 3 — Results for Member 1
 
-The 13 existing AccountTest cases ran against the original Account from commit f5b27c9 and against six isolated variants of that same file. Each variant applied one edit. The original passed all 13 cases. The table lists a detecting test and the assertion difference for each mutant.
+For the task shared with Member 1, I ran the 13 existing AccountTest cases on the team's baseline from commit f5b27c9. All 13 passed. Then I ran the same tests against six copies of Account, each with one change. The table shows one input that caught each change.
 
 | Mutant | Edit | Detecting input, starting with $1,000 | Original result | Mutant result | Outcome |
 | --- | --- | --- | --- | --- | --- |
