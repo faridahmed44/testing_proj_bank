@@ -36,7 +36,7 @@ Transfer coverage here concerns state-dependent access in the existing HTML. Its
 
 ### BL-03 — Suspended account can deposit in the supplied sample
 
-The teaching assistant confirmed that the state model governs this case and that allowing the deposit in the sample is a defect.
+I tried depositing $100 into a Suspended account because the project rules say it should be view-only. The sample code accepted the deposit and changed the balance.
 
 | Reproduction | Expected from the state model | Observed in BankingSystemCodePackage.java | Result on the team branch |
 | --- | --- | --- | --- |
