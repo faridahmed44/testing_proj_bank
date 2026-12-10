@@ -15,7 +15,7 @@ class ClientDepositIntegrationTest {
     @BeforeEach
     void setUp() {
         account = new Account(1000, "Verified");
-        // Stub the account lookup while using the real controller and account.
+        // Benmock el lookup bas. El controller wel account 7a2i2eyin.
         controller = new ClientController(accountNumber -> {
             lookups++;
             return "ACC-1001".equals(accountNumber) ? account : null;
@@ -48,7 +48,7 @@ class ClientDepositIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"Unverified", "Suspended", "Closed"})
     void accountStateRejectsDepositAndDisplaysError(String status) {
-        // Invoke the flow directly to exercise server-side state validation.
+        // Bengarrab el deposit direct 3ashan ne5taber el check fel account.
         account = new Account(1000, status);
         DepositView view = new DepositView("ACC-1001");
         view.clickDeposit("100");

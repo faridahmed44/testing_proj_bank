@@ -18,7 +18,7 @@ const q=new URLSearchParams(location.search);
 let status=q.get("status")||"Verified";
 let balance=parseFloat(q.get("balance")||"1000");
 const log=[];
-// Which buttons each state allows (from the state table in the handout)
+// El buttons ely sha8ala fe kol state.
 const ALLOWED={Verified:["deposit","withdraw","transfer"],Suspended:[],Closed:[],Unverified:[]};
 const $=id=>document.getElementById(id);
 function show(t,c){$("msg").textContent=t;$("msg").className=c;}

@@ -10,7 +10,7 @@ public class Account {
     }
 
     public boolean deposit(double amount) {
-        // D1 - Suspended is "View only" per the state table, so deposits are blocked too (bug fix BL-03)
+        // El suspended account view only, fa el deposit byetrfd (BL-03).
         if (!allowsTransactions() || !Double.isFinite(amount) || amount <= 0) return false;
         balance += amount;
         return true;
