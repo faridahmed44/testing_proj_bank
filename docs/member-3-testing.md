@@ -70,13 +70,6 @@ For the task shared with Member 1, I ran the 13 existing AccountTest cases on th
 
 The mutation score was 100% (6 killed out of 6, with 0 equivalent mutants).
 
-## Reproduction
+## Test results
 
-Run from the repository root with Java, Maven, and Chrome available.
-
-~~~powershell
-mvn test
-mvn test "-Dtest=AccountLifecycleTest,ClientDepositIntegrationTest,AccountStateUITest"
-~~~
-
-The full run passed 96 tests. Member 3 added 31 lifecycle cases, 12 deposit integration cases, and 6 Selenium state-access cases. Maven Surefire writes per-suite XML and text results to target/surefire-reports.
+The full run passed 96 tests, including the 49 cases I added for account lifecycle (31), deposit integration (12), and Selenium state access (6).
