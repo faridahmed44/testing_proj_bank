@@ -35,12 +35,17 @@ function readAmount(){
   if(a<=0){show("Amount must be greater than 0","error");return null;}
   return a;
 }
-$("depositBtn").onclick=()=>{const a=readAmount();if(a===null)return;
+function canTransact(){
+  if(status==="Verified")return true;
+  show("Transactions are not allowed for "+status+" accounts","error");
+  return false;
+}
+$("depositBtn").onclick=()=>{if(!canTransact())return;const a=readAmount();if(a===null)return;
   balance+=a;log.push("Deposit +"+a.toFixed(2));render();show("Deposit successful","ok");};
-$("withdrawBtn").onclick=()=>{const a=readAmount();if(a===null)return;
+$("withdrawBtn").onclick=()=>{if(!canTransact())return;const a=readAmount();if(a===null)return;
   if(a>balance)return show("Insufficient funds","error");
   balance-=a;log.push("Withdraw -"+a.toFixed(2));render();show("Withdrawal successful","ok");};
-$("transferBtn").onclick=()=>{location.href="transfer.html?status="+status+"&balance="+balance;};
+$("transferBtn").onclick=()=>{if(canTransact())location.href="transfer.html?status="+status+"&balance="+balance;};
 $("statementBtn").onclick=()=>{$("statement").textContent=log.length?log.join(" | "):"No transactions yet";};
 render();
 </script></body></html>
