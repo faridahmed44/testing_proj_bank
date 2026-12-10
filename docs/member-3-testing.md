@@ -34,6 +34,16 @@ The chained scenario verifies a new Unverified account, suspends it, attempts a 
 
 Transfer coverage here concerns state-dependent access in the existing HTML. Its current $5,000 per-transfer constant differs from the Word guidelines' $1,000 per-transaction and daily limit. Browser balances are local to the prototype.
 
+### BL-03 — Suspended account can deposit in the supplied sample
+
+The teaching assistant confirmed that the state model governs this case and that allowing the deposit in the sample is a defect.
+
+| Reproduction | Expected from the state model | Observed in BankingSystemCodePackage.java | Result on the team branch |
+| --- | --- | --- | --- |
+| Create a Suspended account with $1,000 and call `deposit(100)` | Returns false and keeps $1,000 | Returned true and increased the balance to $1,100 | `AccountLifecycleTest.transactionAccessDependsOnState` passes for Suspended and verifies false and a $1,000 balance |
+
+The supplied sample checks for Closed status and an invalid amount, so a positive deposit passes when the status is Suspended. The team's account implementation requires Verified status for a deposit.
+
 ## Deposit integration
 
 The simulated GUI sends a deposit request to the Java ClientController. A stub supplies account lookup and records calls. The controller enforces input validation before lookup and delegates state checks and balance updates to the real Account. The simulated GUI displays the controller response. The separate Selenium checks exercise the static browser UI, which has its own JavaScript balance and does not call this controller.
