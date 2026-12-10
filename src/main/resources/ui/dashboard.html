@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><title>Client Account</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="box">
+<h2>Client Account</h2>
+<div class="row"><label>Client Name</label><input id="clientName" readonly></div>
+<div class="row"><label>Account Number</label><input id="accountNumber" value="123456789" readonly></div>
+<div class="row"><label>Balance</label><input id="balance" readonly></div>
+<div class="row"><label for="amount">Amount</label><input id="amount" placeholder="e.g. 100"></div>
+<div id="status"></div>
+<div class="btns">
+ <button id="depositBtn">Deposit</button><button id="withdrawBtn">Withdraw</button>
+ <button id="transferBtn">Transfer</button><button id="statementBtn">View Statement</button>
+</div>
+<div id="msg"></div>
+<div id="statement"></div>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+let status=q.get("status")||"Verified";
+let balance=parseFloat(q.get("balance")||"1000");
+const log=[];
+// Which buttons each state allows (from the state table in the handout)
+const ALLOWED={Verified:["deposit","withdraw","transfer"],Suspended:[],Closed:[],Unverified:[]};
+const $=id=>document.getElementById(id);
+function show(t,c){$("msg").textContent=t;$("msg").className=c;}
+function render(){
+  $("clientName").value=q.get("name")?q.get("name").replace(/^./,c=>c.toUpperCase())+" Doe":"John Doe";
+  $("balance").value="$"+balance.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  $("status").textContent=status;
+  ["deposit","withdraw","transfer"].forEach(a=>$(a+"Btn").disabled=!ALLOWED[status].includes(a));
+}
+function readAmount(){
+  const raw=$("amount").value.trim();
+  if(raw===""||isNaN(raw)){show("Please enter a valid amount","error");return null;}
+  const a=parseFloat(raw);
+  if(a<=0){show("Amount must be greater than 0","error");return null;}
+  return a;
+}
+$("depositBtn").onclick=()=>{const a=readAmount();if(a===null)return;
+  balance+=a;log.push("Deposit +"+a.toFixed(2));render();show("Deposit successful","ok");};
+$("withdrawBtn").onclick=()=>{const a=readAmount();if(a===null)return;
+  if(a>balance)return show("Insufficient funds","error");
+  balance-=a;log.push("Withdraw -"+a.toFixed(2));render();show("Withdrawal successful","ok");};
+$("transferBtn").onclick=()=>{location.href="transfer.html?status="+status+"&balance="+balance;};
+$("statementBtn").onclick=()=>{$("statement").textContent=log.length?log.join(" | "):"No transactions yet";};
+render();
+</script></body></html>

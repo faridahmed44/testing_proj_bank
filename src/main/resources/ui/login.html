@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><title>Login</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="box">
+<h2>Bank Login</h2>
+<div class="row"><label for="username">Username</label><input id="username"></div>
+<div class="row"><label for="password">Password</label><input id="password" type="password"></div>
+<div class="btns"><button id="loginBtn">Log in</button><button id="clearBtn">Clear</button></div>
+<div id="msg"></div>
+</div>
+<script>
+// Test users: username -> account status
+const USERS={john:{pass:"pass123",status:"Verified"},sara:{pass:"pass123",status:"Suspended"},
+ omar:{pass:"pass123",status:"Closed"},mona:{pass:"pass123",status:"Unverified"}};
+const msg=document.getElementById("msg");
+function show(t,c){msg.textContent=t;msg.className=c;}
+document.getElementById("loginBtn").onclick=()=>{
+  const u=document.getElementById("username").value.trim(),p=document.getElementById("password").value;
+  if(!u||!p) return show("Username and password are required","error");
+  const user=USERS[u];
+  if(!user||user.pass!==p) return show("Invalid username or password","error");
+  location.href="dashboard.html?name="+u+"&status="+user.status+"&balance=1000";
+};
+document.getElementById("clearBtn").onclick=()=>{
+  document.getElementById("username").value="";document.getElementById("password").value="";show("","");
+};
+</script></body></html>

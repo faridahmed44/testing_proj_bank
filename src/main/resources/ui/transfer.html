@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><title>Transfer</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="box">
+<h2>Transfer Money</h2>
+<div class="row"><label>From Account</label><input id="fromAccount" value="123456789" readonly></div>
+<div class="row"><label for="toAccount">To Account</label><input id="toAccount" placeholder="9 digits"></div>
+<div class="row"><label for="amount">Amount</label><input id="amount"></div>
+<div class="row"><label>Balance</label><input id="balance" readonly></div>
+<div class="btns"><button id="sendBtn">Send transfer</button><button id="backBtn">Back</button></div>
+<div id="msg"></div>
+</div>
+<script>
+const LIMIT=5000; // per-transfer limit
+const q=new URLSearchParams(location.search);
+const status=q.get("status")||"Verified";
+let balance=parseFloat(q.get("balance")||"1000");
+const $=id=>document.getElementById(id);
+function show(t,c){$("msg").textContent=t;$("msg").className=c;}
+function render(){$("balance").value="$"+balance.toFixed(2);}
+if(status!=="Verified"){$("sendBtn").disabled=true;show("Transfers are not allowed for "+status+" accounts","error");}
+$("sendBtn").onclick=()=>{
+  const to=$("toAccount").value.trim(),raw=$("amount").value.trim();
+  if(!/^\d{9}$/.test(to))return show("Account number must be 9 digits","error");
+  if(to===$("fromAccount").value)return show("Cannot transfer to the same account","error");
+  if(raw===""||isNaN(raw))return show("Please enter a valid amount","error");
+  const a=parseFloat(raw);
+  if(a<=0)return show("Amount must be greater than 0","error");
+  if(a>LIMIT)return show("Amount exceeds transfer limit of $5000","error");
+  if(a>balance)return show("Insufficient funds","error");
+  balance-=a;render();show("Transfer successful","ok");
+};
+$("backBtn").onclick=()=>{location.href="dashboard.html?status="+status+"&balance="+balance;};
+render();
+</script></body></html>
