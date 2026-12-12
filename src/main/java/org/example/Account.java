@@ -1,29 +1,92 @@
 package org.example;
 
 public class Account {
+    private String accountNumber;
     private double balance;
-    private String status; // "Verified", "Suspended", "Closed"
+    private String status; // "Unverified", "Verified", "Suspended", "Closed"
 
-    public Account(double initialBalance, String initialStatus) {
+    public Account(String accountNumber, double initialBalance, String initialStatus) {
+        this.accountNumber = accountNumber;
         this.balance = initialBalance;
         this.status = initialStatus;
     }
 
     public boolean deposit(double amount) {
-        // D1 - Suspended is "View only" per the state table, so deposits are blocked too (bug fix BL-03)
-        if (status.equals("Closed") || status.equals("Suspended") || amount <= 0) return false;
+        if (!status.equals("Verified") || !Double.isFinite(amount) || amount <= 0) {   // D1
+            return false;
+        }
         balance += amount;
         return true;
     }
 
     public boolean withdraw(double amount) {
-        if (status.equals("Closed") || status.equals("Suspended")) return false; // D2
-        if (amount <= 0) return false;                                            // D4 - bug fix BL-01: reject zero/negative
-        if (amount > balance) return false;                                       // D3
+        if (!status.equals("Verified") || !Double.isFinite(amount) || amount <= 0) {   // D2
+            return false;
+        }
+        if (amount > balance) {                                                        // D3
+            return false;
+        }
         balance -= amount;
         return true;
     }
 
-    public double getBalance() { return balance; }
-    public void setStatus(String status) { this.status = status; }
+    public boolean transfer(Account targetAccount, double amount, double transferLimit) {
+        if (!status.equals("Verified")) {                                              // D4
+            return false;
+        }
+        if (!Double.isFinite(amount) || amount <= 0 || amount > transferLimit || amount > balance) { // D5
+            return false;
+        }
+        if (targetAccount == null || targetAccount == this) {                          // D6
+            return false;
+        }
+        if (!targetAccount.deposit(amount)) {   // D7: target must accept before money leaves
+            return false;
+        }
+        this.balance -= amount;
+        return true;
+    }
+
+    public void updateStatus(String trigger) {
+        switch (trigger) {
+            case "Verify":
+            case "AdminVerify":
+                if (this.status.equals("Unverified")) this.status = "Verified";
+                break;
+            case "AdminReject":
+                if (this.status.equals("Unverified")) this.status = "Closed";
+                break;
+            case "Violation":
+                if (this.status.equals("Verified")) this.status = "Suspended";
+                break;
+            case "AdminClose":
+                if (this.status.equals("Verified") || this.status.equals("Suspended")) this.status = "Closed";
+                break;
+            case "AdminAction":
+                this.status = "Closed";
+                break;
+            case "Appeal":
+                if (this.status.equals("Suspended")) this.status = "Verified";
+                break;
+            default:
+                // No change for invalid triggers
+                break;
+        }
+    }
+
+    public double getBalance() {
+        return balance;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getAccountNumber() {
+        return accountNumber;
+    }
 }

@@ -1,20 +1,21 @@
 package org.example;
 
-
 public class TransactionProcessor {
 
-    public boolean transfer(Account from, Account to, double amount) {
-        if (from == null || to == null) return false;
-
-        if (amount <= 0) return false;
-
-        if (!from.withdraw(amount)) return false;
-
-        if (!to.deposit(amount)) {
-            from.deposit(amount);
+    public static boolean validateTransactionMetrics(double amount, double balance, String status, int creditScore) {
+        // Complex decision path for white-box testing and control flow graphs
+        if (status.equals("Closed")) {
             return false;
         }
-
+        if (amount <= 0) {
+            return false;
+        }
+        if (status.equals("Suspended") && amount > 100.0) {
+            return false;
+        }
+        if (creditScore < 600 && amount > 500.0) {
+            return false;
+        }
         return true;
     }
 }
