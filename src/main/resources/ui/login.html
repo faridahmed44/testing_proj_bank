@@ -1,106 +1,41 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login</title><link rel="stylesheet" href="style.css"><style>.Verified{color:green}.Suspended{color:orange}.Closed{color:red}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}</style></head><body><div class="box">
-<h2>Bank Login</h2>
-<div class="row"><label for="username">Client ID</label><input id="username" placeholder="ACC-1001"></div>
-<div class="row"><label for="password">Password</label><input id="password" type="password"></div>
-<div class="row"><label for="role">Role</label><select id="role"><option value="">Select a role</option><option value="client">Client</option><option value="admin">Administrator</option></select></div>
-<div class="btns"><button id="loginBtn">Log in</button><button id="clearBtn">Clear</button></div>
-<div id="msg" role="alert" class="error"></div></div>
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Login</title></head>
+<body bgcolor="#eeeeee">
+<fieldset>
+    <legend>Bank Login</legend>
+    <p>Client ID: <input id="clientId" placeholder="ACC-XXXX"></p>
+    <p>Password: <input id="password" type="password"></p>
+    <p>
+        <label><input type="radio" name="role" id="roleClient" value="Client"> Client</label>
+        <label><input type="radio" name="role" id="roleAdmin" value="Administrator"> Administrator</label>
+    </p>
+    <p><button id="loginBtn">Login</button> <button id="clearBtn">Clear</button></p>
+    <p id="msg"></p>
+</fieldset>
+
+<script src="common.js"></script>
 <script>
-const KEY = "bank", LIMIT = 1000;
-const TRANSFER_FAIL = "Transfer failed: Check status, balance, or transfer limit ($1,000.00)";
-const acc = (name, status, score, role = "client", password = "pass123") =>
-  ({ name, status, score, role, password, balance: 1000, sentDay: "", sent: 0, history: [] });
-const seed = () => ({ audit: [], accounts: {
-  "ACC-1001": acc("John Doe", "Verified", 700),
-  "ACC-1002": acc("Sara Doe", "Suspended", 650),
-  "ACC-1003": acc("Omar Doe", "Closed", 650),
-  "ACC-1004": acc("Mona Doe", "Unverified", 650),
-  "ACC-1005": acc("Ali Doe", "Verified", 550),
-  "ACC-9999": acc("Admin", "Verified", 850, "admin", "admin123") } });
-
-const load = () => JSON.parse(localStorage.getItem(KEY)) || seed();
-const save = db => localStorage.setItem(KEY, JSON.stringify(db));
-
-const TRANSITIONS = {
-  Verify:    { Unverified: "Verified" },
-  Reject:    { Unverified: "Closed" },
-  Suspend:   { Verified: "Suspended" },
-  Reinstate: { Suspended: "Verified" },
-  Close:     { Verified: "Closed", Suspended: "Closed" }
-};
-
-function changeStatus(db, id, action) {
-  const a = db.accounts[id], next = TRANSITIONS[action]?.[a?.status];
-  if (!next) return false;
-  db.audit.unshift(`${new Date().toLocaleString()}: ${action} ${id}, ${a.status} to ${next}`);
-  a.status = next;
-  return true;
-}
-
-function checkCredit(score, amount, status) {
-  if (status === "Closed" || status === "Suspended") return false;
-  if (!Number.isInteger(score) || score < 300 || score > 850) {
-    const e = new Error("Invalid credit score. Score must be between 300 and 850.");
-    e.name = "IllegalArgumentException";
-    throw e;
-  }
-  return status === "Verified" && (amount <= 500 || score >= 600);
-}
-
-// Returns an error message, or "" on success
-function transact(db, id, type, raw, target = "") {
-  const a = db.accounts[id];
-  if (!a || a.status !== "Verified")
-    return type === "Transfer" ? TRANSFER_FAIL : `${type} is not allowed for this account status`;
-  if (type === "Transfer") {
-    if (!/^ACC-\d{4}$/.test(target)) return "Invalid format. Expected format: ACC-XXXX.";
-    if (target === id) return "Cannot transfer to the same account";
-  }
-  if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) return "Please enter a valid amount";
-  const amount = Number(raw), today = new Date().toDateString();
-  const sent = a.sentDay === today ? a.sent : 0;
-  if (type === "Transfer" && (amount <= 0 || amount > a.balance || sent + amount > LIMIT)) return TRANSFER_FAIL;
-  if (amount <= 0) return "Amount must be greater than 0";
-  if (type === "Withdraw" && amount > a.balance) return "Insufficient funds";
-  if (type !== "Deposit") {
-    try {
-      if (!checkCredit(a.score, amount, a.status))
-        return "Transaction denied: Credit score below 600 threshold for high-value requests.";
-    } catch (e) { return e.message; }
-  }
-  const cents = v => Math.round(v * 100) / 100;
-  a.balance = cents(a.balance + (type === "Deposit" ? amount : -amount));
-  if (type === "Transfer") {
-    a.sentDay = today; a.sent = cents(sent + amount);
-    const to = db.accounts[target];
-    if (to && to.role === "client") to.balance = cents(to.balance + amount);
-  }
-  a.history.push(`${type} $${amount.toFixed(2)}${target && type === "Transfer" ? " to " + target : ""}`);
-  return "";
-}
-
-if (typeof module !== "undefined") module.exports = { seed, changeStatus, checkCredit, transact };
+    function validate(id, pass, role){
+        if(!id) return "Client ID cannot be blank.";
+        if(!/^ACC-\d{4}$/.test(id)) return "Invalid format. Expected format: ACC-XXXX.";
+        if(pass.length<4) return "Password must be at least 4 characters long.";
+        if(pass.length>8) return "Password cannot exceed 8 characters.";
+        if(!/^[A-Za-z0-9]+$/.test(pass)) return "Password must contain alphanumeric characters only.";
+        if(!role) return "Please select a user role.";
+        const user=USERS[id];
+        if(!user||user.pass!==pass||user.role!==role.value) return "Invalid username or password";
+        return "";
+    }
+    $("loginBtn").onclick=()=>{
+        const id=$("clientId").value.trim(), role=document.querySelector("input[name=role]:checked");
+        const error=validate(id,$("password").value,role);
+        if(error) return show(error);
+        location.href=role.value==="Administrator"?"admin.html":"dashboard.html?id="+id+"&balance=1000";
+    };
+    $("clearBtn").onclick=()=>{
+        $("clientId").value="";$("password").value="";$("roleClient").checked=$("roleAdmin").checked=false;show("");
+    };
 </script>
-<script>
-const $ = id => document.getElementById(id);
-function validate(u, p, role) {
-  if (!u) return "Client ID cannot be blank.";
-  if (!/^ACC-\d{4}$/.test(u)) return "Invalid format. Expected format: ACC-XXXX.";
-  if (p.length < 4) return "Password must be at least 4 characters long.";
-  if (p.length > 8) return "Password cannot exceed 8 characters.";
-  if (!/^[A-Za-z0-9]+$/.test(p)) return "Password must contain alphanumeric characters only.";
-  if (!role) return "Please select a user role.";
-  return "";
-}
-$("loginBtn").onclick = () => {
-  const u = $("username").value.trim(), p = $("password").value, role = $("role").value;
-  const error = validate(u, p, role);
-  if (error) return $("msg").textContent = error;
-  const db = load(), user = db.accounts[u];
-  if (!user || user.password !== p || user.role !== role) return $("msg").textContent = "Invalid username or password";
-  save(db);
-  sessionStorage.setItem("user", u);
-  location.href = role === "admin" ? "admin.html" : "dashboard.html";
-};
-$("clearBtn").onclick = () => { ["username", "password", "role"].forEach(i => $(i).value = ""); $("msg").textContent = ""; };
-</script></body></html>
+</body>
+</html>

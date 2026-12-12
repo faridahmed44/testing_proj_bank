@@ -1,108 +1,54 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard</title><link rel="stylesheet" href="style.css"><style>.Verified{color:green}.Suspended{color:orange}.Closed{color:red}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}</style></head><body><div class="box">
-<h2>Account Management</h2>
-<div class="scroll"><table><thead><tr><th>Account</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
-<h3>Audit Log</h3><ul id="log"></ul>
-<div class="btns"><button id="resetBtn">Reset test data</button><button id="logoutBtn">Log out</button></div></div>
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Admin</title></head>
+<body bgcolor="#eeeeee">
+<fieldset>
+    <legend>Account Management</legend>
+    <table border="1" cellpadding="4">
+        <thead><tr><th>Account Number</th><th>Owner Name</th><th>Current Status</th><th>Actions</th></tr></thead>
+        <tbody id="rows"></tbody>
+    </table>
+    <p>Audit Log:</p>
+    <ul id="audit"></ul>
+    <p id="msg"></p>
+</fieldset>
+
+<script src="common.js"></script>
 <script>
-const KEY = "bank", LIMIT = 1000;
-const TRANSFER_FAIL = "Transfer failed: Check status, balance, or transfer limit ($1,000.00)";
-const acc = (name, status, score, role = "client", password = "pass123") =>
-  ({ name, status, score, role, password, balance: 1000, sentDay: "", sent: 0, history: [] });
-const seed = () => ({ audit: [], accounts: {
-  "ACC-1001": acc("John Doe", "Verified", 700),
-  "ACC-1002": acc("Sara Doe", "Suspended", 650),
-  "ACC-1003": acc("Omar Doe", "Closed", 650),
-  "ACC-1004": acc("Mona Doe", "Unverified", 650),
-  "ACC-1005": acc("Ali Doe", "Verified", 550),
-  "ACC-9999": acc("Admin", "Verified", 850, "admin", "admin123") } });
-
-const load = () => JSON.parse(localStorage.getItem(KEY)) || seed();
-const save = db => localStorage.setItem(KEY, JSON.stringify(db));
-
-const TRANSITIONS = {
-  Verify:    { Unverified: "Verified" },
-  Reject:    { Unverified: "Closed" },
-  Suspend:   { Verified: "Suspended" },
-  Reinstate: { Suspended: "Verified" },
-  Close:     { Verified: "Closed", Suspended: "Closed" }
-};
-
-function changeStatus(db, id, action) {
-  const a = db.accounts[id], next = TRANSITIONS[action]?.[a?.status];
-  if (!next) return false;
-  db.audit.unshift(`${new Date().toLocaleString()}: ${action} ${id}, ${a.status} to ${next}`);
-  a.status = next;
-  return true;
-}
-
-function checkCredit(score, amount, status) {
-  if (status === "Closed" || status === "Suspended") return false;
-  if (!Number.isInteger(score) || score < 300 || score > 850) {
-    const e = new Error("Invalid credit score. Score must be between 300 and 850.");
-    e.name = "IllegalArgumentException";
-    throw e;
-  }
-  return status === "Verified" && (amount <= 500 || score >= 600);
-}
-
-// Returns an error message, or "" on success
-function transact(db, id, type, raw, target = "") {
-  const a = db.accounts[id];
-  if (!a || a.status !== "Verified")
-    return type === "Transfer" ? TRANSFER_FAIL : `${type} is not allowed for this account status`;
-  if (type === "Transfer") {
-    if (!/^ACC-\d{4}$/.test(target)) return "Invalid format. Expected format: ACC-XXXX.";
-    if (target === id) return "Cannot transfer to the same account";
-  }
-  if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) return "Please enter a valid amount";
-  const amount = Number(raw), today = new Date().toDateString();
-  const sent = a.sentDay === today ? a.sent : 0;
-  if (type === "Transfer" && (amount <= 0 || amount > a.balance || sent + amount > LIMIT)) return TRANSFER_FAIL;
-  if (amount <= 0) return "Amount must be greater than 0";
-  if (type === "Withdraw" && amount > a.balance) return "Insufficient funds";
-  if (type !== "Deposit") {
-    try {
-      if (!checkCredit(a.score, amount, a.status))
-        return "Transaction denied: Credit score below 600 threshold for high-value requests.";
-    } catch (e) { return e.message; }
-  }
-  const cents = v => Math.round(v * 100) / 100;
-  a.balance = cents(a.balance + (type === "Deposit" ? amount : -amount));
-  if (type === "Transfer") {
-    a.sentDay = today; a.sent = cents(sent + amount);
-    const to = db.accounts[target];
-    if (to && to.role === "client") to.balance = cents(to.balance + amount);
-  }
-  a.history.push(`${type} $${amount.toFixed(2)}${target && type === "Transfer" ? " to " + target : ""}`);
-  return "";
-}
-
-if (typeof module !== "undefined") module.exports = { seed, changeStatus, checkCredit, transact };
-</script>
-<script>
-const $ = id => document.getElementById(id);
-const el = (tag, text = "") => Object.assign(document.createElement(tag), { textContent: text });
-function render() {
-  const db = load();
-  if (db.accounts[sessionStorage.getItem("user")]?.role !== "admin") return location.replace("login.html");
-  $("rows").replaceChildren(...Object.entries(db.accounts).filter(([, a]) => a.role === "client").map(([id, a]) => {
-    const tr = el("tr"), status = el("td", a.status), actions = el("td");
-    status.className = a.status;
-    status.id = "status-" + id;
-    for (const name in TRANSITIONS) {
-      const b = el("button", name);
-      b.id = name.toLowerCase() + "-" + id;
-      b.disabled = !TRANSITIONS[name][a.status];
-      b.onclick = () => { const d = load(); if (changeStatus(d, id, name)) save(d); render(); };
-      actions.append(b);
+    // trigger -> {current state: target state}. Anything missing is illegal.
+    const MOVES={
+        AdminVerify:{Unverified:"Verified"},
+        AdminReject:{Unverified:"Closed"},
+        Violation:  {Verified:"Suspended"},
+        AdminClose: {Verified:"Closed",Suspended:"Closed"},
+        Appeal:     {Suspended:"Verified"}
+    };
+    function updateStatus(id,trigger){
+        const from=getStatus(id), to=MOVES[trigger][from];
+        if(!to) return show("Illegal transition: "+trigger+" from "+from);
+        localStorage.setItem("status:"+id,to);
+        addLog("audit",id+": "+trigger+" ("+from+" to "+to+")");
+        render();show("Status updated");
     }
-    tr.append(el("td", id), el("td", a.name), status, actions);
-    return tr;
-  }));
-  $("log").replaceChildren(...db.audit.map(t => el("li", t)));
-}
-$("resetBtn").onclick = () => { save(seed()); render(); };
-$("logoutBtn").onclick = () => { sessionStorage.clear(); location.href = "login.html"; };
-addEventListener("storage", render);
-render();
-</script></body></html>
+    function render(){
+        $("rows").innerHTML="";
+        Object.keys(USERS).filter(id=>USERS[id].role==="Client").forEach(id=>{
+            const status=getStatus(id), row=$("rows").insertRow();
+            row.insertCell().textContent=USERS[id].accountNumber;
+            row.insertCell().textContent=USERS[id].clientName;
+            const cell=row.insertCell();
+            cell.textContent=status;cell.id="status-"+id;cell.style.color=COLORS[status]||"black";
+            const actions=row.insertCell();
+            Object.keys(MOVES).forEach(trigger=>{
+                const b=document.createElement("button");
+                b.id=trigger+"-"+id;b.textContent=trigger;b.disabled=!MOVES[trigger][status];
+                b.onclick=()=>updateStatus(id,trigger);
+                actions.appendChild(b);
+            });
+        });
+        $("audit").innerHTML=getLog("audit").map(e=>"<li>"+e+"</li>").join("");
+    }
+    render();
+</script>
+</body>
+</html>
