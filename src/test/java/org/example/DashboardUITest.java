@@ -41,7 +41,9 @@ public class DashboardUITest extends BaseUITest {
     }
     @ParameterizedTest(name = "amount=\"{0}\"")
     @CsvSource({ "'', Please enter a valid amount", "abc, Please enter a valid amount",
-            "0, Amount must be greater than 0", "-50, Amount must be greater than 0" })
+            "0, Amount must be greater than 0", "-50, Amount must be greater than 0",
+            "1e309, Please enter a valid amount", "0.001, Please enter a valid amount" })  // NEW line
+
     void invalidDepositShowsError(String amount, String expected) {
         open("dashboard.html", "?balance=1000");
         type("amount", amount); element("depositBtn").click();

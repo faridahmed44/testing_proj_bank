@@ -13,7 +13,10 @@ public abstract class BaseUITest {
     @BeforeAll static void start() { driver = new ChromeDriver(); }
     @AfterAll  static void stop()  { driver.quit(); }
 
-    // Opens src/test/resources/ui/<page> with an optional query, e.g. "?status=Closed"
+    // NEW: clears saved data after each test
+    @AfterEach void clearData() { ((JavascriptExecutor) driver).executeScript("localStorage.clear()"); }
+
+    // Opens a page from resources/ui with an optional query, e.g. "?status=Closed"
     protected void open(String page, String query) {
         URL url = BaseUITest.class.getResource("/ui/" + page);
         assertNotNull(url, "Page not found: " + page);

@@ -6,34 +6,44 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class TransferUITest extends BaseUITest {
-    @ParameterizedTest(name = "to={0} amount={1}")
-    @CsvSource({
-            "12345,     100,  Account number must be 9 digits",
-            "123456789, 100,  Cannot transfer to the same account",
-            "987654321, -5,   Amount must be greater than 0",
-            "987654321, 5001, Amount exceeds transfer limit of $5000",
-            "987654321, 1500, Insufficient funds"
-    })
-    void invalidTransferShowsError(String to, String amount, String expected) {
-        open("transfer.html", "?status=Verified&balance=1000");
-        type("toAccount", to); type("amount", amount);
+    private static final String FAILED = "Transfer failed: Check status, balance, or transfer limit ($1,000.00)";
+
+    private void send(String targetAccNo, String amount) {
+        type("targetAccNo", targetAccNo); type("amount", amount);
         element("sendBtn").click();
+    }
+    @ParameterizedTest(name = "balance={0} amount={1}")
+    @CsvSource({ "1000, -5", "1000, 0", "900, 950", "5000, 1000.01" })
+    void invalidTransfer(String balance, String amount) {
+        open("transfer.html", "?balance=" + balance);
+        send("987654321", amount);
+        assertEquals(FAILED, msg());
+    }
+    @ParameterizedTest
+    @CsvSource({ "12345, Account number must be 9 digits", "123456789, Cannot transfer to the same account" })
+    void invalidTarget(String targetAccNo, String expected) {
+        open("transfer.html", "");
+        send(targetAccNo, "100");
         assertEquals(expected, msg());
     }
     @Test void validTransfer() {
-        open("transfer.html", "?status=Verified&balance=1000");
-        type("toAccount", "987654321"); type("amount", "300");
-        element("sendBtn").click();
+        open("transfer.html", "?balance=1000");
+        send("987654321", "300");
         assertEquals("Transfer successful", msg());
         assertEquals("$700.00", element("balance").getAttribute("value"));
     }
+    @Test void dailyTransferLimit() {
+        open("transfer.html", "?balance=5000");
+        send("987654321", "600"); send("987654321", "500");
+        assertEquals(FAILED, msg());
+    }
     @Test void transferBlockedWhenSuspended() {
-        open("transfer.html", "?status=Suspended&balance=1000");
+        open("transfer.html", "?status=Suspended");
         assertFalse(element("sendBtn").isEnabled());
-        assertEquals("Transfers are not allowed for Suspended accounts", msg());
+        assertEquals(FAILED, msg());
     }
     @Test void backReturnsToDashboard() {
-        open("transfer.html", "?status=Verified&balance=1000");
+        open("transfer.html", "?balance=1000");
         element("backBtn").click();
         assertTrue(driver.getCurrentUrl().contains("dashboard.html"));
     }
