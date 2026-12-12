@@ -1,46 +1,116 @@
-<!DOCTYPE html><html><head><title>Client Account</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="box">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Client Account</title><link rel="stylesheet" href="style.css"><style>.Verified{color:green}.Suspended{color:orange}.Closed{color:red}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}</style></head><body><div class="box">
 <h2>Client Account</h2>
 <div class="row"><label>Client Name</label><input id="clientName" readonly></div>
-<div class="row"><label>Account Number</label><input id="accountNumber" value="123456789" readonly></div>
+<div class="row"><label>Account Number</label><input id="accountNumber" readonly></div>
 <div class="row"><label>Balance</label><input id="balance" readonly></div>
 <div class="row"><label for="amount">Amount</label><input id="amount" placeholder="e.g. 100"></div>
+<div class="row"><label for="toAccount">Target Account Number</label><input id="toAccount" placeholder="ACC-1005"></div>
 <div id="status"></div>
 <div class="btns">
- <button id="depositBtn">Deposit</button><button id="withdrawBtn">Withdraw</button>
- <button id="transferBtn">Transfer</button><button id="statementBtn">View Statement</button>
+ <button id="depositBtn">Deposit</button><button id="withdrawBtn">Withdraw</button><button id="transferBtn">Transfer</button>
+<button id="statementBtn">View Statement</button><button id="logoutBtn">Log out</button>
 </div>
-<div id="msg"></div>
-<div id="statement"></div>
-</div>
+<div id="msg" role="alert"></div><div id="statement"></div></div>
 <script>
-const q=new URLSearchParams(location.search);
-let status=q.get("status")||"Verified";
-let balance=parseFloat(q.get("balance")||"1000");
-const log=[];
-// Which buttons each state allows (from the state table in the handout)
-const ALLOWED={Verified:["deposit","withdraw","transfer"],Suspended:[],Closed:[],Unverified:[]};
-const $=id=>document.getElementById(id);
-function show(t,c){$("msg").textContent=t;$("msg").className=c;}
-function render(){
-  $("clientName").value=q.get("name")?q.get("name").replace(/^./,c=>c.toUpperCase())+" Doe":"John Doe";
-  $("balance").value="$"+balance.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-  $("status").textContent=status;
-  ["deposit","withdraw","transfer"].forEach(a=>$(a+"Btn").disabled=!ALLOWED[status].includes(a));
+const KEY = "bank", LIMIT = 1000;
+const TRANSFER_FAIL = "Transfer failed: Check status, balance, or transfer limit ($1,000.00)";
+const acc = (name, status, score, role = "client", password = "pass123") =>
+  ({ name, status, score, role, password, balance: 1000, sentDay: "", sent: 0, history: [] });
+const seed = () => ({ audit: [], accounts: {
+  "ACC-1001": acc("John Doe", "Verified", 700),
+  "ACC-1002": acc("Sara Doe", "Suspended", 650),
+  "ACC-1003": acc("Omar Doe", "Closed", 650),
+  "ACC-1004": acc("Mona Doe", "Unverified", 650),
+  "ACC-1005": acc("Ali Doe", "Verified", 550),
+  "ACC-9999": acc("Admin", "Verified", 850, "admin", "admin123") } });
+
+const load = () => JSON.parse(localStorage.getItem(KEY)) || seed();
+const save = db => localStorage.setItem(KEY, JSON.stringify(db));
+
+const TRANSITIONS = {
+  Verify:    { Unverified: "Verified" },
+  Reject:    { Unverified: "Closed" },
+  Suspend:   { Verified: "Suspended" },
+  Reinstate: { Suspended: "Verified" },
+  Close:     { Verified: "Closed", Suspended: "Closed" }
+};
+
+function changeStatus(db, id, action) {
+  const a = db.accounts[id], next = TRANSITIONS[action]?.[a?.status];
+  if (!next) return false;
+  db.audit.unshift(`${new Date().toLocaleString()}: ${action} ${id}, ${a.status} to ${next}`);
+  a.status = next;
+  return true;
 }
-function readAmount(){
-  const raw=$("amount").value.trim();
-  if(raw===""||isNaN(raw)){show("Please enter a valid amount","error");return null;}
-  const a=parseFloat(raw);
-  if(a<=0){show("Amount must be greater than 0","error");return null;}
-  return a;
+
+function checkCredit(score, amount, status) {
+  if (status === "Closed" || status === "Suspended") return false;
+  if (!Number.isInteger(score) || score < 300 || score > 850) {
+    const e = new Error("Invalid credit score. Score must be between 300 and 850.");
+    e.name = "IllegalArgumentException";
+    throw e;
+  }
+  return status === "Verified" && (amount <= 500 || score >= 600);
 }
-$("depositBtn").onclick=()=>{const a=readAmount();if(a===null)return;
-  balance+=a;log.push("Deposit +"+a.toFixed(2));render();show("Deposit successful","ok");};
-$("withdrawBtn").onclick=()=>{const a=readAmount();if(a===null)return;
-  if(a>balance)return show("Insufficient funds","error");
-  balance-=a;log.push("Withdraw -"+a.toFixed(2));render();show("Withdrawal successful","ok");};
-$("transferBtn").onclick=()=>{location.href="transfer.html?status="+status+"&balance="+balance;};
-$("statementBtn").onclick=()=>{$("statement").textContent=log.length?log.join(" | "):"No transactions yet";};
+
+// Returns an error message, or "" on success
+function transact(db, id, type, raw, target = "") {
+  const a = db.accounts[id];
+  if (!a || a.status !== "Verified")
+    return type === "Transfer" ? TRANSFER_FAIL : `${type} is not allowed for this account status`;
+  if (type === "Transfer") {
+    if (!/^ACC-\d{4}$/.test(target)) return "Invalid format. Expected format: ACC-XXXX.";
+    if (target === id) return "Cannot transfer to the same account";
+  }
+  if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) return "Please enter a valid amount";
+  const amount = Number(raw), today = new Date().toDateString();
+  const sent = a.sentDay === today ? a.sent : 0;
+  if (type === "Transfer" && (amount <= 0 || amount > a.balance || sent + amount > LIMIT)) return TRANSFER_FAIL;
+  if (amount <= 0) return "Amount must be greater than 0";
+  if (type === "Withdraw" && amount > a.balance) return "Insufficient funds";
+  if (type !== "Deposit") {
+    try {
+      if (!checkCredit(a.score, amount, a.status))
+        return "Transaction denied: Credit score below 600 threshold for high-value requests.";
+    } catch (e) { return e.message; }
+  }
+  const cents = v => Math.round(v * 100) / 100;
+  a.balance = cents(a.balance + (type === "Deposit" ? amount : -amount));
+  if (type === "Transfer") {
+    a.sentDay = today; a.sent = cents(sent + amount);
+    const to = db.accounts[target];
+    if (to && to.role === "client") to.balance = cents(to.balance + amount);
+  }
+  a.history.push(`${type} $${amount.toFixed(2)}${target && type === "Transfer" ? " to " + target : ""}`);
+  return "";
+}
+
+if (typeof module !== "undefined") module.exports = { seed, changeStatus, checkCredit, transact };
+</script>
+<script>
+const $ = id => document.getElementById(id), id = sessionStorage.getItem("user");
+function render() {
+  const a = load().accounts[id];
+  if (!a || a.role !== "client") return location.replace("login.html");
+  $("clientName").value = a.name;
+  $("accountNumber").value = id;
+  $("balance").value = "$" + a.balance.toLocaleString("en-US", { minimumFractionDigits: 2 });
+  $("status").textContent = $("status").className = a.status;
+  ["depositBtn", "withdrawBtn", "transferBtn"].forEach(b => $(b).disabled = a.status !== "Verified");
+}
+function run(type) {
+  const db = load();
+  const error = transact(db, id, type, $("amount").value.trim(), $("toAccount").value.trim());
+  if (!error) save(db);
+  render();
+  $("msg").textContent = error || type + " successful";
+  $("msg").className = error ? "error" : "ok";
+}
+$("depositBtn").onclick = () => run("Deposit");
+$("withdrawBtn").onclick = () => run("Withdraw");
+$("transferBtn").onclick = () => run("Transfer");
+$("statementBtn").onclick = () => $("statement").textContent = load().accounts[id].history.join(" | ") || "No transactions yet";
+$("logoutBtn").onclick = () => { sessionStorage.clear(); location.href = "login.html"; };
+addEventListener("storage", render);
 render();
 </script></body></html>
