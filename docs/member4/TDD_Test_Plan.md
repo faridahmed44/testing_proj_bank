@@ -3,7 +3,7 @@
 **Owner (tests, plan, stub):** Member 4 **Implementation (green/refactor):** Member 5
 **Files:**
 - Stub: `src/main/java/org/example/CreditScoreChecker.java`
-- Support types: `CreditRating.java`, `CreditCheckResult.java`, `Account.getStatus()` (new getter)
+- Support types: `CreditRating.java`, `CreditCheckResult.java`, and the existing `Account.getStatus()` getter
 - Tests (written first): `src/test/java/org/example/CreditScoreCheckerTest.java`
 
 ---
@@ -65,7 +65,7 @@ message that the Client Dashboard shows in its notification box.
 | TDD-10 | R3 | null status, 850 | not eligible, no NPE | robustness |
 | TDD-11 | R3 | null account | `IllegalArgumentException` | robustness |
 | TDD-12 | R3 | Verified, 299 / 851 | `IllegalArgumentException` | BVA |
-| TDD-13 | R3 | Verified → Suspended → Verified → Closed, 750 | true → false → true → false | state-based |
+| TDD-13 | R3 | Verified → Suspended → Verified → Closed using `Violation`, `Appeal`, and `AdminAction`, score 750 | true → false → true → false | state-based |
 | TDD-14 | R4 | Verified, 300/669/670/739/740/799/800/850 | 0/0/1000/1000/5000/5000/10000/10000 | BVA |
 | TDD-15 | R4 | Unverified / Suspended / Closed, 850 | 0 | EP (state) |
 | TDD-16 | R4 | Verified, 760, balance 0 vs 1 000 000 | 5000 both times | independence |
@@ -86,21 +86,21 @@ Because of parameterized tests, the 26 IDs above expand to **68 JUnit executions
 
 | Phase | Who | Evidence | Result |
 |-------|-----|----------|--------|
-| **Red** | Member 4 | Ran the full suite against the stub (every method throws `UnsupportedOperationException`) | **68 / 68 credit tests fail**, the 16 existing Account/TransactionProcessor tests still pass |
-| Red check | Member 4 | Ran the tests against a throwaway reference implementation (not committed) to make sure every test can pass | 84 / 84 pass, so the tests are consistent with each other |
-| **Green** | Member 5 | Implement `CreditScoreChecker` until all 68 pass | *to fill in: screenshot of the green run* |
-| **Refactor** | Member 5 | Clean up (e.g. one band table, no duplicate checks) and re-run | *to fill in* |
+| **Baseline** | Member 5 | Ran the updated `main` at `8dbe664` | 92 passed |
+| **Red** | Member 5 | Ran Member 4's adapted tests against the stub in `e67d1cf` | 92 passed, 13 failures and 55 errors from the credit-score stub |
+| **Green** | Member 5 | Ran the suite with the checker implemented in `4980d91` | 160 passed |
+| **Refactor** | Member 5 | Reran the suite with shared rating and limit rules in `a0859b5` | 160 passed |
 | Review | Member 4 | Checklist in section 6 | *to fill in* |
 
 > Add screenshots of the red run (IntelliJ: right-click `CreditScoreCheckerTest` → Run) and of the green run here for the final report.
 
 ## 6. Review checklist (Member 4 runs this after Member 5 implements)
 
-- [ ] All 84 tests pass (`mvn test` or IntelliJ "Run all tests").
-- [ ] No test was changed to make the implementation pass. If a test changed, the reason is written down here.
+- [ ] All 160 tests pass (`mvn clean test`).
+- [ ] The Green and Refactor runs use the same tests as the adapted Red run. See section 8 for the changes made to the original test fixtures.
 - [ ] Threshold uses `>= 670`, not `> 670` (TDD-05/06 catch this).
 - [ ] Band edges use `<` / `<=` correctly at 579/580, 669/670, 739/740, 799/800 (TDD-03).
-- [ ] Status compared with `"Verified".equals(status)` so a null status is safe (TDD-10).
+- [ ] Compare status using `VERIFIED_STATUS.equals(status)` so a null status is safe (TDD-10).
 - [ ] Money formatted with `Locale.US`. Otherwise a machine with Arabic or a comma-decimal locale prints `1000,00` and TDD-18–20 fail.
 - [ ] `checkCredit` never throws (TDD-23/24).
 - [ ] No change to balance or status (TDD-26).
@@ -109,5 +109,15 @@ Because of parameterized tests, the 26 IDs above expand to **68 JUnit executions
 ## 7. Open points
 
 1. Score range 300–850 and the limits are **our own design choices**, because the brief only names the feature. Confirm with the instructor if needed.
-2. `Account.getStatus()` was added (a read-only getter, does not change behavior). Member 3 should keep it if they rework the state model.
-3. Once Member 3 adds real state transitions (`verify()`, `suspend()`, `appeal()`, `close()`), TDD-13 can switch from `setStatus(...)` to those methods.
+
+## 8. Member 5 TDD Summary
+
+I restarted the credit-score work from the updated `main` at `8dbe664`. I brought in Member 4's stub and tests, added account numbers to the test fixtures for the new `Account` constructor, and changed TDD-13 to call the real status transitions through `Account.updateStatus()`. The test assertions stayed the same.
+
+**Red.** All 92 tests on the updated `main` passed. With the stub restored, those 92 still passed and all 68 credit-score tests failed as expected. Maven reported 13 assertion failures for the wrong exception type and 55 errors where the stub's `UnsupportedOperationException` reached the test directly.
+
+**Green.** I reapplied the checker implementation on the new base. It validates scores from 300 through 850, assigns a rating, and approves only a Verified account with a score of at least 670. The result includes the decision, limit, and message, and the checker only reads account state. All 160 tests passed, including the existing Selenium UI tests.
+
+**Refactor.** I shared the rating and limit rules across the public methods and had the approval flow reuse the rating and account status it already read. The same 160 tests passed again with `mvn clean test`.
+
+**What I learned.** Using the real transition API let the eligibility test cover the current account lifecycle. The boundary tests for 669 and 670 and the validation-order test kept the credit rules and messages stable through the refactor.
