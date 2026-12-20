@@ -92,7 +92,7 @@ Because of parameterized tests, the 26 IDs above expand to **68 JUnit executions
 | **Refactor** | Member 5 | Reran the suite with shared rating and limit rules in `a0859b5` | 160 passed |
 | Review | Member 4 | Checklist in section 6 | *to fill in* |
 
-> Add screenshots of the red run (IntelliJ: right-click `CreditScoreCheckerTest` → Run) and of the green run here for the final report.
+Screenshots of the Maven results for all three phases are embedded in section 8.
 
 ## 6. Review checklist (Member 4 runs this after Member 5 implements)
 
@@ -116,8 +116,14 @@ I restarted the credit-score work from the updated `main` at `8dbe664`. I brough
 
 **Red.** All 92 tests on the updated `main` passed. With the stub restored, those 92 still passed and all 68 credit-score tests failed as expected. Maven reported 13 assertion failures for the wrong exception type and 55 errors where the stub's `UnsupportedOperationException` reached the test directly.
 
+![Red Maven run showing 160 tests, 13 failures, and 55 errors from the stub](test-runs/red.png)
+
 **Green.** I reapplied the checker implementation on the new base. It validates scores from 300 through 850, assigns a rating, and approves only a Verified account with a score of at least 670. The result includes the decision, limit, and message, and the checker only reads account state. All 160 tests passed, including the existing Selenium UI tests.
 
+![Green Maven run showing all 160 tests passed](test-runs/green.png)
+
 **Refactor.** I shared the rating and limit rules across the public methods and had the approval flow reuse the rating and account status it already read. The same 160 tests passed again with `mvn clean test`.
+
+![Refactor Maven run showing all 160 tests still passed](test-runs/refactor.png)
 
 **What I learned.** Using the real transition API let the eligibility test cover the current account lifecycle. The boundary tests for 669 and 670 and the validation-order test kept the credit rules and messages stable through the refactor.
