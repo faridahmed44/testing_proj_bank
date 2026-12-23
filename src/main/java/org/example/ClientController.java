@@ -3,7 +3,7 @@ package org.example;
 /**
  * Controller class coordinating user actions (GUI requests) with services.
  */
-class ClientController {
+public class ClientController {
     private AccountService accountService;
     private double dailyTransferLimit = 1000.0; // Defined limit rule
 
@@ -12,20 +12,22 @@ class ClientController {
     }
 
     public String handleDeposit(String accountNumber, double amount) {
+        if (accountService.findAccount(accountNumber) == null) return "Deposit failed: Account not found"; // NEW
         boolean success = accountService.processDeposit(accountNumber, amount);
         if (success) {
             return "Deposit successful";
         } else {
-            return "Deposit failed: Invalid amount or account closed";
+            return "Deposit failed: Invalid amount or account closed, suspended or unverified";
         }
     }
 
     public String handleWithdrawal(String accountNumber, double amount) {
+        if (accountService.findAccount(accountNumber) == null) return "Withdrawal failed: Account not found"; // NEW
         boolean success = accountService.processWithdrawal(accountNumber, amount);
         if (success) {
             return "Withdrawal successful";
         } else {
-            return "Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount";
+            return "Withdrawal failed: Insufficient funds, closed/suspended/unverified account, or invalid amount";
         }
     }
 
