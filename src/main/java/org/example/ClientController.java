@@ -1,82 +1,49 @@
 package org.example;
 
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.Map;
-
+/**
+ * Controller class coordinating user actions (GUI requests) with services.
+ */
 public class ClientController {
-    private static final BigDecimal DAILY_LIMIT = BigDecimal.valueOf(1000.0);
-    private static final String TRANSFER_FAILED =
-            "Transfer failed: Check status, balance, or transfer limit ($1,000.00)";
-
-    private final AccountService accountService;
-    private final Clock clock;
-    private final Map<String, BigDecimal> dailyTransfers = new HashMap<>();
-    private LocalDate transferDate;
+    private AccountService accountService;
+    private double dailyTransferLimit = 1000.0; // Defined limit rule
 
     public ClientController(AccountService accountService) {
-        this(accountService, Clock.systemDefaultZone());
-    }
-
-    ClientController(AccountService accountService, Clock clock) {
         this.accountService = accountService;
-        this.clock = clock;
-        transferDate = LocalDate.now(clock);
     }
 
     public String handleDeposit(String accountNumber, double amount) {
-        if (!Double.isFinite(amount)) return "Please enter a valid amount";
-        if (amount <= 0) return "Amount must be greater than 0";
-        if (accountService.processDeposit(accountNumber, amount)) {
+        if (accountService.findAccount(accountNumber) == null) return "Deposit failed: Account not found"; // NEW
+        boolean success = accountService.processDeposit(accountNumber, amount);
+        if (success) {
             return "Deposit successful";
+        } else {
+            return "Deposit failed: Invalid amount or account closed, suspended or unverified";
         }
-        if (accountService.findAccount(accountNumber) == null) {
-            return "Deposit failed: Account not found";
-        }
-        return "Deposit failed: Account is not Verified";
     }
 
     public String handleWithdrawal(String accountNumber, double amount) {
-        if (!Double.isFinite(amount)) return "Please enter a valid amount";
-        if (amount <= 0) return "Amount must be greater than 0";
-        if (accountService.processWithdrawal(accountNumber, amount)) {
+        if (accountService.findAccount(accountNumber) == null) return "Withdrawal failed: Account not found"; // NEW
+        boolean success = accountService.processWithdrawal(accountNumber, amount);
+        if (success) {
             return "Withdrawal successful";
+        } else {
+            return "Withdrawal failed: Insufficient funds, closed/suspended/unverified account, or invalid amount";
         }
-        Account account = accountService.findAccount(accountNumber);
-        if (account == null) return "Withdrawal failed: Account not found";
-        if (!"Verified".equals(account.getStatus())) {
-            return "Withdrawal failed: Account is not Verified";
-        }
-        return "Insufficient funds";
     }
 
-    public String handleTransfer(String sourceNumber, String targetNumber, double amount) {
-        Account source = accountService.findAccount(sourceNumber);
-        Account target = accountService.findAccount(targetNumber);
-        if (source == null || target == null) return "Transfer failed: Account not found";
-        if (!Double.isFinite(amount) || amount <= 0) return TRANSFER_FAILED;
+    public String handleTransfer(String sourceAccNo, String targetAccNo, double amount) {
+        Account source = accountService.findAccount(sourceAccNo);
+        Account target = accountService.findAccount(targetAccNo);
 
-        LocalDate today = LocalDate.now(clock);
-        if (!today.equals(transferDate)) {
-            dailyTransfers.clear();
-            transferDate = today;
+        if (source == null || target == null) {
+            return "Transfer failed: Account not found";
         }
-        // Ne7seb el limit ely fadl lel account el nharda.
-        BigDecimal sent = dailyTransfers.getOrDefault(sourceNumber, BigDecimal.ZERO);
-        BigDecimal remaining = DAILY_LIMIT.subtract(sent);
-        BigDecimal requested = BigDecimal.valueOf(amount);
-        if (requested.compareTo(remaining) > 0
-                || !source.transfer(target, amount, remaining.doubleValue())) {
-            return TRANSFER_FAILED;
-        }
-        dailyTransfers.put(sourceNumber, sent.add(requested));
-        return "Transfer successful";
-    }
 
-    public Double getBalance(String accountNumber) {
-        Account account = accountService.findAccount(accountNumber);
-        return account == null ? null : account.getBalance();
+        boolean success = source.transfer(target, amount, dailyTransferLimit);
+        if (success) {
+            return "Transfer successful";
+        } else {
+            return "Transfer failed: Check status, balance, or transfer limit ($" + dailyTransferLimit + ")";
+        }
     }
 }

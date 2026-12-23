@@ -1,60 +1,34 @@
-# Member 3 — Integration Testing Results
+# Member 3 — Integration Testing
 
-The tests use the Java account and account service from main commit `8dbe664`. A ClientController was added to connect them to the simulated client screen. The existing HTML pages run their own JavaScript, so their browser flows were tested separately with Selenium.
+Baseline: main commit 1121e33. Java tests call the real ClientController, AccountService and Account. Selenium tests exercise the HTML client flows separately.
 
-## Java integration
+## Results
 
-`ClientDepositIntegrationTest` simulates the GUI input and passes each request to the controller. The controller uses the real AccountService and Account. A test service records the number of deposit and withdrawal calls while delegating the processing to the real service.
+| Suite | Total | Passed | Failed | Errors |
+| --- | ---: | ---: | ---: | ---: |
+| ClientDepositIntegrationTest | 29 | 28 | 1 | 0 |
+| ClientFlowIntegrationUITest | 8 | 5 | 3 | 0 |
+| Integration total | 37 | 33 | 4 | 0 |
+| State-based total | 77 | 70 | 7 | 0 |
+| Member 3 total | 114 | 103 | 11 | 0 |
 
-| Test scenario | Expected and observed result | Cases |
-| --- | --- | ---: |
-| Valid deposit and sequential deposit/withdrawal | Success messages and updated account and displayed balances | 2 |
-| Invalid amount (blank, text, non-finite, too many decimals, zero or negative) | Appropriate error, no transaction-service call, unchanged balance | 8 |
-| Input larger than the representable numeric range | Rejected before processing, balance unchanged | 1 |
-| Unverified, Suspended or Closed account | Deposit and withdrawal rejected, balance unchanged | 3 |
-| Missing account | Account not found, existing balances unchanged | 1 |
-| Withdrawal above available balance | Insufficient funds, balance unchanged | 1 |
-| Valid transfer | Source debited and recipient credited by the same amount | 1 |
-| Cumulative daily limit and next-day reset | $1,000 accepted in total, further transfer rejected, next-day transfer accepted | 1 |
-| Restricted source or recipient | Transfer rejected, both balances unchanged | 6 |
-| Missing transfer recipient | Account not found, source balance unchanged | 1 |
-| Invalid transfer amount | Transfer rejected, both balances unchanged | 7 |
-| Transfer above available balance | Rejected, both balances unchanged | 1 |
-| Transfer to same account | Rejected, balance unchanged | 1 |
-| Daily limit for two different source accounts | Each source has its own daily allowance | 1 |
-| Failed transfer followed by valid transfer | Failed request does not consume the allowance | 1 |
+Java tests cover deposits, withdrawals, invalid amounts, missing accounts, restricted accounts, transfer balances and transfer limits. Browser tests cover login, transactions, statements, refresh, transfers and invalid input.
 
-All 36 Java integration cases passed. The controller holds the daily allowance in memory for the simulated session and uses a clock to verify the next-day reset. These tests use the account numbers from the current GUI fixtures, and the screen simulation checks the messages and balances exposed by the controller.
+## Findings
 
-## Browser flow results
-
-| Scenario | Expected result | Observed result |
+| ID | Expected | Observed |
 | --- | --- | --- |
-| Log in as ACC-1001, deposit $200, withdraw $350 | Both success messages, balance $850, both transactions in statement | Passed |
-| Deposit $100 then refresh the dashboard | Balance $1,100 and deposit in statement | Failed, balance $1,000 and deposit remains in statement |
-| Verify ACC-1004, transfer $100 from ACC-1001 to ACC-1004 | Sender ends at $900, recipient ends at $1,100 | Failed, sender shows $900 after returning to dashboard, but recipient still shows $1,000 |
-| Enter 400 digits of 9 as the deposit amount | Invalid amount error, balance stays $1,000, no transaction logged | Failed, Deposit successful, balance displayed as $∞, statement shows Deposit +Infinity |
+| INT-BUG-01 | A deposited amount remains in the dashboard balance after refresh. | After depositing $100, refresh shows $1,000 instead of $1,100. The statement retains the deposit. |
+| INT-BUG-02 | A successful $100 transfer debits the sender and credits the verified recipient. | The sender shows $900, but the recipient still shows $1,000 instead of $1,100. |
+| INT-BUG-03 | An amount outside the finite numeric range is rejected. | A 400-digit amount shows Deposit successful, a balance of infinity and a Deposit +Infinity statement entry. |
+| INT-BUG-04 | If the $1,000 limit is a cumulative daily limit, transfers of $600 and $400 exhaust it. | The Java controller accepts a further $0.01 transfer. It checks each transfer against the limit. Confirm the cumulative interpretation against the project requirement. |
 
-## Defects for the final report
+The browser transfer page now rejects restricted recipients. The old restricted-recipient failure is no longer reported.
 
-| ID | Defect | Test and cause |
-| --- | --- | --- |
-| INT-BUG-01 | A successful deposit disappears from the displayed balance on dashboard refresh. | `depositPersistsWhenDashboardIsReloaded`. Dashboard balance is initialized from the URL and updated only in a local JavaScript variable. Transaction logs persist, resulting in an inconsistent balance and statement. |
-| INT-BUG-02 | Transfer confirmation and sender debit occur without the recipient receiving the money. | `transferDebitsSenderAndCreditsVerifiedRecipient`. The transfer page updates only the sender's local balance and activity. The verified recipient starts at $1,000 and still shows $1,000 after receiving $100. |
-| INT-BUG-03 | A deposit outside the finite numeric range is accepted by the GUI. | `excessivelyLargeDepositDoesNotCorruptVisibleBalance`. The amount format matches the regular expression, but conversion with Number produces Infinity and the dashboard does not check that the result is finite. |
+## Execution
 
-## Execution summary
-
-| Test suite | Total | Passed | Failed |
-| --- | ---: | ---: | ---: |
-| ClientDepositIntegrationTest | 36 | 36 | 0 |
-| ClientFlowIntegrationUITest | 4 | 1 | 3 |
-| Integration total | 40 | 37 | 3 |
-| State-Based total | 77 | 67 | 10 |
-| Combined Member 3 suite | 117 | 104 | 13 |
-
-The combined run used JUnit and Selenium. There were no test execution errors or skipped cases. JaCoCo was disabled for the run because the version in the project's POM produces instrumentation errors on JDK 25.
-
+```powershell
+mvn test "-Djacoco.skip=true" "-Dtest=AccountLifecycleTest,AccountStateUITest,ClientDepositIntegrationTest,ClientFlowIntegrationUITest"
 ```
-mvn test -Djacoco.skip=true "-Dtest=AccountLifecycleTest,AccountStateUITest,ClientDepositIntegrationTest,ClientFlowIntegrationUITest"
-```
+
+The full project run with JaCoCo skipped executed 242 cases with 231 passed and 11 failed. No errors or skipped cases were reported. The failures above and in the state findings are retained for review.
