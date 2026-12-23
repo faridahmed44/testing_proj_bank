@@ -14,6 +14,22 @@ The transition and transaction tests pass for the tested states and events. The 
 
 Registration is represented by constructing an Unverified account. The tested transition APIs receive events directly, so KYC documents and appeal fees have no separate inputs in this implementation.
 
+## Expected transition matrix
+
+The table follows the transition list in Section 3. A dash means the state must remain unchanged for an invalid event. The Java sample also accepts Verify and AdminAction. The PDF describes AdminAction as closing an account without specifying its source state. The Java tests treat it as a closure alias, including for Unverified accounts.
+
+| Current state | Event | Guard | Target |
+| --- | --- | --- | --- |
+| Initial | Register | Valid onboarding data | Unverified |
+| Unverified | AdminVerify | KYC verified by admin | Verified |
+| Unverified | AdminReject | Invalid documents or timeout | Closed |
+| Verified | Violation | Suspicious activity or fraud detected | Suspended |
+| Verified | AdminClose | Client request or compliance closure | Closed |
+| Suspended | Appeal | Appeal submitted and fee paid | Verified |
+| Suspended | AdminClose | Unresolved violation or permanent ban | Closed |
+| Any other state/event pair | Invalid event | No matching guard | — |
+
+Verified accounts can transact. Unverified and Suspended accounts have view-only access. Closed accounts remain terminal. The implementation receives events directly, so the KYC and fee guards cannot be independently exercised.
 ## Findings
 
 | ID | Expected | Observed | Failed cases |

@@ -156,4 +156,56 @@ class ClientDepositIntegrationTest {
         assertEquals(1000, source.getBalance());
         assertEquals(1500, target.getBalance());
     }
+
+    @Test
+    void simulatedDepositClickCallsServiceAndShowsResponse() {
+        RecordingService recording = new RecordingService(service);
+        ClientController client = new ClientController(recording);
+        String displayedMessage = simulateDepositClick(client, SOURCE, 125);
+        assertEquals("Deposit successful", displayedMessage);
+        assertEquals(1, recording.depositCalls);
+        assertEquals(SOURCE, recording.lastNumber);
+        assertEquals(125, recording.lastAmount);
+        assertEquals(1125, source.getBalance());
+    }
+
+    @Test
+    void simulatedDepositClickDisplaysServiceFailure() {
+        RecordingService recording = new RecordingService(service);
+        recording.rejectDeposit = true;
+        ClientController client = new ClientController(recording);
+        assertEquals("Deposit failed: Invalid amount or account closed, suspended or unverified",
+                simulateDepositClick(client, SOURCE, 125));
+        assertEquals(1, recording.depositCalls);
+        assertEquals(1000, source.getBalance());
+    }
+
+    private String simulateDepositClick(ClientController client, String number, double amount) {
+        return client.handleDeposit(number, amount);
+    }
+
+    private static class RecordingService extends AccountService {
+        private final AccountService delegate;
+        private int depositCalls;
+        private String lastNumber;
+        private double lastAmount;
+        private boolean rejectDeposit;
+
+        RecordingService(AccountService delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Account findAccount(String number) {
+            return delegate.findAccount(number);
+        }
+
+        @Override
+        public boolean processDeposit(String number, double amount) {
+            depositCalls++;
+            lastNumber = number;
+            lastAmount = amount;
+            return !rejectDeposit && delegate.processDeposit(number, amount);
+        }
+    }
 }
