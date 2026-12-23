@@ -47,4 +47,32 @@ public class TransferUITest extends BaseUITest {
         element("backBtn").click();
         assertTrue(driver.getCurrentUrl().contains("dashboard.html"));
     }
+
+    @Test void nonNumericAmount() {
+        open("transfer.html", "?balance=1000");
+        send("987654321", "abc");
+        assertEquals("Please enter a valid amount", msg());
+    }
+
+    @Test void exactLimitIsAllowed() {
+        open("transfer.html", "?balance=5000");
+        send("987654321", "1000");
+        assertEquals("Transfer successful", msg());
+    }
+
+    @ParameterizedTest   // nonexistent, Closed, Suspended, Unverified targets
+    @CsvSource({ "999999999", "323456789", "223456789", "423456789" })
+    void badTargetIsRejected(String target) {
+        open("transfer.html", "?balance=1000");
+        send(target, "100");
+        assertEquals(FAILED, msg());
+        assertEquals("$1000.00", element("balance").getAttribute("value"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "Closed", "Unverified" })
+    void sendDisabled(String status) {
+        open("transfer.html", "?status=" + status);
+        assertFalse(element("sendBtn").isEnabled());
+    }
 }

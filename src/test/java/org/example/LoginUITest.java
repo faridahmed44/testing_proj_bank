@@ -41,4 +41,25 @@ public class LoginUITest extends BaseUITest {
         open("login.html", "");
         assertEquals("password", element("password").getAttribute("type"));
     }
+
+    @ParameterizedTest   // 4 and 8 characters pass the length check
+    @CsvSource({ "ab12", "abcd1234" })
+    void boundaryLengths(String password) {
+        login("ACC-1001", password, "roleClient");
+        assertEquals("Invalid username or password", msg());
+    }
+
+    @Test void wrongRole() {
+        login("ACC-1001", "pass123", "roleAdmin");
+        assertEquals("Invalid username or password", msg());
+    }
+
+    @Test void clearResetsForm() {
+        open("login.html", "");
+        type("clientId", "ACC-1001"); type("password", "pass123");
+        element("roleClient").click(); element("clearBtn").click();
+        assertEquals("", element("clientId").getAttribute("value"));
+        assertEquals("", element("password").getAttribute("value"));
+        assertFalse(element("roleClient").isSelected());
+    }
 }

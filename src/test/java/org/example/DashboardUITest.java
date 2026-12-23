@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
+import org.openqa.selenium.JavascriptExecutor;
 
 public class DashboardUITest extends BaseUITest {
     @Test void dashboardRendersFields() {
@@ -74,5 +75,36 @@ public class DashboardUITest extends BaseUITest {
         open("dashboard.html", "?status=Verified&balance=1000");
         element("transferBtn").click();
         assertTrue(driver.getCurrentUrl().contains("transfer.html"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Verified  | rgba(0, 128, 0, 1)",
+            "Suspended | rgba(255, 165, 0, 1)",
+            "Closed    | rgba(255, 0, 0, 1)"
+    })
+    void statusColour(String status, String colour) {
+        open("dashboard.html", "?status=" + status);
+        assertEquals(colour, element("status").getCssValue("color"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "'', Please enter a valid amount", "abc, Please enter a valid amount",
+            "0, Amount must be greater than 0", "-50, Amount must be greater than 0" })
+    void invalidWithdrawal(String amount, String expected) {
+        open("dashboard.html", "?balance=1000");
+        type("amount", amount); element("withdrawBtn").click();
+        assertEquals(expected, msg());
+        assertEquals("$1,000.00", element("balance").getAttribute("value"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "depositBtn", "withdrawBtn" })
+    void forcedClickIsBlocked(String button) {
+        open("dashboard.html", "?status=Closed&balance=1000");
+        type("amount", "100");
+        ((JavascriptExecutor) driver).executeScript("arguments[0].disabled = false", element(button));
+        element(button).click();
+        assertEquals("$1,000.00", element("balance").getAttribute("value"));
     }
 }
