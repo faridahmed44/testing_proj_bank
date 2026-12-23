@@ -32,6 +32,15 @@
         const targetAccNo=$("targetAccNo").value.trim(), amount=parseAmount($("amount").value);
         if(!/^\d{9}$/.test(targetAccNo))return show("Account number must be 9 digits");
         if(targetAccNo===$("sourceAccNo").value)return show("Cannot transfer to the same account");
+        //
+        //
+        // the original transfer.html accepts nonexistent, closed and other non-verified target accounts.
+       // these lines fix that
+
+
+        const target=Object.keys(USERS).find(k=>USERS[k].accountNumber===targetAccNo);
+        if(!target||getStatus(target)!=="Verified")return show(FAILED);
+
         if(amount===null)return show("Please enter a valid amount");
         const sent=Number(localStorage.getItem(dayKey)||0);
         const overDaily=Math.round((sent+amount)*100)>dailyTransferLimit*100;
