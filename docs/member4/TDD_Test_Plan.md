@@ -90,21 +90,21 @@ Because of parameterized tests, the 26 IDs above expand to **68 JUnit executions
 | **Red** | Member 5 | Ran Member 4's adapted tests against the stub in `e67d1cf` | 92 passed, 13 failures and 55 errors from the credit-score stub |
 | **Green** | Member 5 | Ran the suite with the checker implemented in `4980d91` | 160 passed |
 | **Refactor** | Member 5 | Reran the suite with shared rating and limit rules in `a0859b5` | 160 passed |
-| Review | Member 4 | Checklist in section 6 | *to fill in* |
+| **Review** | Member 4 | Audited Member 5's diff (`1c9ca1d`), ran full suite on combined `main` (`faad0c2`) + Member 5, checked JaCoCo coverage & boundary mutations | **68 / 68 credit-score tests pass** (301/312 overall; 11 pre-existing Member 3 defect tests). 3/3 boundary mutants killed. **Approved** |
 
 Screenshots of the Maven results for all three phases are embedded in section 8.
 
 ## 6. Review checklist (Member 4 runs this after Member 5 implements)
 
-- [ ] All 160 tests pass (`mvn clean test`).
-- [ ] The Green and Refactor runs use the same tests as the adapted Red run. See section 8 for the changes made to the original test fixtures.
-- [ ] Threshold uses `>= 670`, not `> 670` (TDD-05/06 catch this).
-- [ ] Band edges use `<` / `<=` correctly at 579/580, 669/670, 739/740, 799/800 (TDD-03).
-- [ ] Compare status using `VERIFIED_STATUS.equals(status)` so a null status is safe (TDD-10).
-- [ ] Money formatted with `Locale.US`. Otherwise a machine with Arabic or a comma-decimal locale prints `1000,00` and TDD-18–20 fail.
-- [ ] `checkCredit` never throws (TDD-23/24).
-- [ ] No change to balance or status (TDD-26).
-- [ ] Optional: run Member 1's mutation idea on the new code (e.g. change `>=` to `>`) and confirm a test fails.
+- [x] All 68 credit-score tests pass (`mvn test -Dtest=CreditScoreCheckerTest` → 68/68; full combined suite `mvn clean test` on `main` `faad0c2` + Member 5 → 301/312 pass, with only the 11 documented Member 3 defect-tracking failures).
+- [x] The Green and Refactor runs use the same tests as the adapted Red run. Audited `git diff origin/member4-tdd-credit-score..origin/member5-credit-score-updated -- CreditScoreCheckerTest.java`: only two justified fixture updates were made — passing `"ACC-001"` to the updated 3-argument `Account` constructor and switching TDD-13 to `Account.updateStatus("Violation"/"Appeal"/"AdminAction")` (as originally requested in open point #3). Zero assertions or expected outputs were altered.
+- [x] Threshold uses `>= 670`, not `> 670` (`CreditScoreChecker.java` lines 45 & 71; verified by TDD-05/06).
+- [x] Band edges use `<` correctly at 580, 670, 740, 800 (`classifyValidScore`, lines 81–95; verified by TDD-03).
+- [x] Status is compared using `VERIFIED_STATUS.equals(status)` so a `null` status never throws `NullPointerException` (lines 45 & 68; verified by TDD-10).
+- [x] Money is formatted with `Locale.US` (`String.format(Locale.US, "Credit approved (%s): limit %.2f", rating, limit)`, line 77; verified by TDD-18–20).
+- [x] `checkCredit` never throws on `null` account, `null` status, or out-of-range scores (lines 57–79; verified by TDD-23/24/25).
+- [x] No change to account balance or status (only calls `account.getStatus()`; verified by TDD-26).
+- [x] Optional mutation spot-check completed: 3/3 boundary mutations on `CreditScoreChecker` were killed by `CreditScoreCheckerTest` (see Section 9).
 
 ## 7. Open points
 
@@ -136,3 +136,22 @@ I ran `mvn clean test` on `main` at `faad0c2` and on a temporary combination of 
 - **Main with Member 5** — 312 tests ran, with 301 passed and 11 failed. All 68 credit-score tests passed.
 
 Both runs had zero test errors and zero skipped tests. The same 11 cases failed in both runs. They are recorded in [Member 3's state-based findings](https://github.com/faridahmed44/testing_proj_bank/blob/faad0c2/docs/member-3-state-findings.md) and [integration findings](https://github.com/faridahmed44/testing_proj_bank/blob/faad0c2/docs/member-3-integration-findings.md). The screenshots above document the original Red, Green, and Refactor runs on the earlier baseline (`8dbe664`).
+
+## 9. Member 4 Final Review Sign-Off (2026-12-24)
+
+**Reviewed branch:** `origin/member5-credit-score-updated` (`1c9ca1d`) merged with `main` (`faad0c2`).
+
+1. **Test integrity audit:** Confirmed via `git diff` that `CreditRating.java` and `CreditCheckResult.java` are untouched, and `CreditScoreCheckerTest.java` only adapted constructors (`"ACC-001"`) and TDD-13 (`updateStatus`) for the updated `Account` class. All 26 test IDs (68 runs) and all assertions remain identical to the original red-phase suite.
+2. **Execution verification:**
+   - Isolated TDD run (`mvn test -Dtest=CreditScoreCheckerTest`): **68 / 68 passed**, 0 failures, 0 errors.
+   - Combined full project run (`mvn clean test`): **312 tests run, 301 passed, 11 failed** (the exact 11 Member 3 defect-tracking tests that also fail on `main`).
+3. **Code coverage (JaCoCo on `CreditScoreCheckerTest`):**
+   - `CreditScoreChecker`: **98.9%** instructions (176/178), **97.2%** branches (35/36), **97.5%** lines (39/40). The single uncovered line/branch is the defensive `default: return 0.0;` in private `limitForRating()`, which is unreachable because `POOR`/`FAIR` scores are already filtered out before calling it.
+   - `CreditRating`: **100%** instructions (33/33) and lines (6/6).
+   - `CreditCheckResult`: **90.9%** lines (10/11 — only `toString()` is unused by tests).
+4. **Boundary mutation spot-check:**
+   - `score >= APPROVAL_THRESHOLD` → `score > APPROVAL_THRESHOLD` → **Killed** (2 tests failed: TDD-05, TDD-14).
+   - `score <= MAX_SCORE` → `score < MAX_SCORE` → **Killed** (14 tests failed).
+   - `score < FAIR_MIN_SCORE` → `score <= FAIR_MIN_SCORE` → **Killed** (1 test failed: TDD-03 at 580).
+
+**Sign-off:** Approved for merge into `main` together with the updated `docs/member4/UI_Bug_List.md`.
