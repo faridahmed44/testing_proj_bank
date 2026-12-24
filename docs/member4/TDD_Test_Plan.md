@@ -136,3 +136,12 @@ I ran `mvn clean test` on `main` at `faad0c2` and on a temporary combination of 
 - **Main with Member 5** — 312 tests ran, with 301 passed and 11 failed. All 68 credit-score tests passed.
 
 Both runs had zero test errors and zero skipped tests. The same 11 cases failed in both runs. They are recorded in [Member 3's state-based findings](https://github.com/faridahmed44/testing_proj_bank/blob/faad0c2/docs/member-3-state-findings.md) and [integration findings](https://github.com/faridahmed44/testing_proj_bank/blob/faad0c2/docs/member-3-integration-findings.md). The screenshots above document the original Red, Green, and Refactor runs on the earlier baseline (`8dbe664`).
+
+### Latest full-suite verification
+
+I ran `mvn clean test` on `main` at `7b967ec` and on a temporary merge of that commit with `member4-final-review` at `4e89139`, which includes the Member 5 branch.
+
+- **Main baseline** — 249 tests ran, with 238 passed and 11 failed.
+- **Combined project** — 317 tests ran, with 306 passed and 11 failed. All 68 credit-score tests passed.
+
+Both runs had zero errors and zero skipped tests. The Maven reports listed the same 11 failing cases in both runs: six account-state UI cases, four integration cases, and `TransactionProcessorTest.lowScoreGetsDenialMessage`. The closed-account lifecycle test passed on this baseline. The latest results confirm that the credit-score implementation passes alongside the team's updates.
