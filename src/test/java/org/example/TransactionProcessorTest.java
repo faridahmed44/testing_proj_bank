@@ -20,6 +20,26 @@ public class TransactionProcessorTest {
         assertEquals(expected, TransactionProcessor.validateTransactionMetrics(amount, balance, status, creditScore));
     }
 
+    @ParameterizedTest  // NEW
+    @CsvSource({ "299, true", "300, false", "850, false", "851, true" })  // NEW
+    void creditScoreRange(int score, boolean throwsError) {  // NEW
+        if (throwsError) assertThrows(IllegalArgumentException.class,  // NEW
+                () -> TransactionProcessor.validateTransactionMetrics(100, 1000, "Verified", score));  // NEW
+        else assertTrue(TransactionProcessor.validateTransactionMetrics(100, 1000, "Verified", score));  // NEW
+    }
+
+    @Test void lowScoreGetsDenialMessage() {  // NEW
+        AccountService service = new AccountService();  // NEW
+        Account source = new Account("111", 1000, "Verified");  // NEW
+        source.setCreditScore(550);  // NEW
+        service.addAccount(source);  // NEW
+        service.addAccount(new Account("222", 0, "Verified"));  // NEW
+        ClientController controller = new ClientController(service);  // NEW
+        assertEquals(TransactionProcessor.CREDIT_DENIED, controller.handleWithdrawal("111", 600));  // NEW
+        assertEquals(TransactionProcessor.CREDIT_DENIED, controller.handleTransfer("111", "222", 600));  // NEW
+        assertEquals(1000, source.getBalance());  // NEW
+    }
+
     @ParameterizedTest   // amount, balance, status, creditScore
     @CsvSource({
             "50,       1000, Suspended,  700",

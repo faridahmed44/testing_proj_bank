@@ -5,6 +5,8 @@ public class Account {
     private double balance;
     private String status; // "Unverified", "Verified", "Suspended", "Closed"
 
+    private int creditScore = 700;  // NEW
+
     public Account(String accountNumber, double initialBalance, String initialStatus) {
         this.accountNumber = accountNumber;
         this.balance = initialBalance;
@@ -82,7 +84,16 @@ public class Account {
         return status;
     }
 
+    public int getCreditScore() {  // NEW
+        return creditScore;  // NEW
+    }
+
+    public void setCreditScore(int creditScore) {  // NEW
+        this.creditScore = creditScore;  // NEW
+    }
+
     public void setStatus(String status) {
+        if (this.status.equals("Closed")) return;   // Closed is terminal  // NEW
         this.status = status;
     }
 
