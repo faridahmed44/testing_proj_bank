@@ -127,3 +127,12 @@ I restarted the credit-score work from the updated `main` at `8dbe664`. I brough
 ![Refactor Maven run showing all 160 tests still passed](test-runs/refactor.png)
 
 **What I learned.** Using the real transition API let the eligibility test cover the current account lifecycle. The boundary tests for 669 and 670 and the validation-order test kept the credit rules and messages stable through the refactor.
+
+### Verification against the updated main branch
+
+I ran `mvn clean test` on `main` at `faad0c2` and on a temporary combination of that commit with the Member 5 branch at `a26e7b6`.
+
+- **Main baseline** — 244 tests ran, with 233 passed and 11 failed.
+- **Main with Member 5** — 312 tests ran, with 301 passed and 11 failed. All 68 credit-score tests passed.
+
+Both runs had zero test errors and zero skipped tests. The same 11 cases failed in both runs. They are recorded in [Member 3's state-based findings](https://github.com/faridahmed44/testing_proj_bank/blob/faad0c2/docs/member-3-state-findings.md) and [integration findings](https://github.com/faridahmed44/testing_proj_bank/blob/faad0c2/docs/member-3-integration-findings.md). The screenshots above document the original Red, Green, and Refactor runs on the earlier baseline (`8dbe664`).
