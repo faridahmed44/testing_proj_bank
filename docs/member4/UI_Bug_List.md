@@ -107,23 +107,15 @@
     - Transfer page (`$1000.00`):
       ![UI-08 transfer balance formatting](screenshots/UI-07_transfer_balance_format.png)
 
-- **UI-09 – `Unverified` status has no colour styling (Minor / UX)**
-  - **Screen / element:** `dashboard.html` and `admin.html` → `status` label
-  - **Steps:** Open `dashboard.html?id=ACC-1004` (Mona Doe, `Unverified`).
-  - **Expected:** Distinct status colour (e.g. blue or grey) consistent with the colour-coded status badges (`Verified`=green, `Suspended`=orange, `Closed`=red).
-  - **Actual:** `COLORS` in `common.js` omits `Unverified`, so it falls back to plain black text (`COLORS[status()] || "black"`).
-  - **Screenshot:**
-    ![UI-09 unverified status rendered in plain black](screenshots/UI-08_unverified_status_colour.png)
-
-- **UI-10 – Transfer page displays a "Transfer failed" error immediately on page load for restricted accounts (Minor / UX)**
+- **UI-09 – Transfer page displays a "Transfer failed" error immediately on page load for restricted accounts (Minor / UX)**
   - **Screen / element:** `transfer.html` → `msg` notification box
   - **Steps:** Open `transfer.html?id=ACC-1002` (Suspended).
   - **Expected:** Send button disabled with an informational banner such as `"Transfers are disabled while your account is Suspended."`
   - **Actual:** `render()` immediately writes `"Transfer failed: Check status, balance, or transfer limit ($1,000.00)"` even though the user has not submitted a transfer.
   - **Screenshot:**
-    ![UI-10 transfer failure message shown on initial load](screenshots/UI-09_transfer_error_on_load.png)
+    ![UI-09 transfer failure message shown on initial load](screenshots/UI-09_transfer_error_on_load.png)
 
-- **UI-11 – Missing navigation/feature UX controls: no Logout button, unused Target Account field, and no Credit Score Check UI (Minor / UX)**
+- **UI-10 – Missing navigation/feature UX controls: no Logout button, unused Target Account field, and no Credit Score Check UI (Minor / UX)**
   - **Screen / element:** `dashboard.html`, `transfer.html`, `admin.html`
   - **Notes:**
     - None of the authenticated pages have a **Logout** button to return to `login.html`.
@@ -156,7 +148,7 @@ The nine logic defects originally logged by Member 4 on 2026-12-07 were re-teste
 |------|-------|------|
 | GUI built and Selenium suites implemented (`Login`, `Dashboard`, `Transfer`, `Admin`) | Member 2 | ☑ |
 | State & integration UI suites executed (`AccountStateUITest`, `ClientFlowIntegrationUITest`) | Member 3 | ☑ |
-| Part A completed with 11 UI/UX bugs and 12 screenshots (`docs/member4/screenshots/`) | Member 4 | ☑ |
+| Part A completed with 10 UI/UX bugs and 11 screenshots (`docs/member4/screenshots/`) | Member 4 | ☑ |
 | Part B backend defects re-verified against `main` (`faad0c2`) | Member 4 | ☑ |
 | TDD review checklist & sign-off completed in `docs/member4/TDD_Test_Plan.md` | Member 4 | ☑ |
 | Final docs ready for Member 5's report & presentation assembly | Member 4 | ☑ |
