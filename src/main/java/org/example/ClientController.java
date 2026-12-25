@@ -22,7 +22,15 @@ public class ClientController {
     }
 
     public String handleWithdrawal(String accountNumber, double amount) {
-        if (accountService.findAccount(accountNumber) == null) return "Withdrawal failed: Account not found"; // NEW
+        Account account = accountService.findAccount(accountNumber);
+        if (account == null) {
+            return "Withdrawal failed: Account not found";
+        }
+        if ("Verified".equals(account.getStatus())
+                && !CreditScoreChecker.isAllowed(account.getCreditScore(), amount, account.getStatus())
+                && Double.isFinite(amount) && amount > 0 && amount <= account.getBalance()) {
+            return TransactionProcessor.CREDIT_DENIED;
+        }
         boolean success = accountService.processWithdrawal(accountNumber, amount);
         if (success) {
             return "Withdrawal successful";
@@ -39,6 +47,12 @@ public class ClientController {
             return "Transfer failed: Account not found";
         }
 
+        if ("Verified".equals(source.getStatus())
+                && !CreditScoreChecker.isAllowed(source.getCreditScore(), amount, source.getStatus())
+                && Double.isFinite(amount) && amount > 0 && amount <= source.getBalance()
+                && amount <= dailyTransferLimit) {
+            return TransactionProcessor.CREDIT_DENIED;
+        }
         boolean success = source.transfer(target, amount, dailyTransferLimit);
         if (success) {
             return "Transfer successful";
