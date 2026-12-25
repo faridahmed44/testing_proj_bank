@@ -2,6 +2,11 @@ package org.example;
 
 /** Credit eligibility for a requested transaction amount. */
 public final class CreditScoreChecker {
+    private static final int MIN_SCORE = 300;
+    private static final int MAX_SCORE = 850;
+    private static final int HIGH_VALUE_MIN_SCORE = 600;
+    private static final double LOW_VALUE_LIMIT = 500.0;
+
     private CreditScoreChecker() {
     }
 
@@ -9,9 +14,9 @@ public final class CreditScoreChecker {
         if (!"Verified".equals(accountStatus)) {
             return false;
         }
-        if (creditScore < 300 || creditScore > 850) {
+        if (creditScore < MIN_SCORE || creditScore > MAX_SCORE) {
             throw new IllegalArgumentException("Invalid credit score. Score must be between 300 and 850.");
         }
-        return amount <= 500.0 || creditScore >= 600;
+        return amount <= LOW_VALUE_LIMIT || creditScore >= HIGH_VALUE_MIN_SCORE;
     }
 }

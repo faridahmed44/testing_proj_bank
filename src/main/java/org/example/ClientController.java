@@ -26,9 +26,7 @@ public class ClientController {
         if (account == null) {
             return "Withdrawal failed: Account not found";
         }
-        if ("Verified".equals(account.getStatus())
-                && !CreditScoreChecker.isAllowed(account.getCreditScore(), amount, account.getStatus())
-                && Double.isFinite(amount) && amount > 0 && amount <= account.getBalance()) {
+        if (isCreditDenied(account, amount, account.getBalance())) {
             return TransactionProcessor.CREDIT_DENIED;
         }
         boolean success = accountService.processWithdrawal(accountNumber, amount);
@@ -47,10 +45,7 @@ public class ClientController {
             return "Transfer failed: Account not found";
         }
 
-        if ("Verified".equals(source.getStatus())
-                && !CreditScoreChecker.isAllowed(source.getCreditScore(), amount, source.getStatus())
-                && Double.isFinite(amount) && amount > 0 && amount <= source.getBalance()
-                && amount <= dailyTransferLimit) {
+        if (isCreditDenied(source, amount, Math.min(source.getBalance(), dailyTransferLimit))) {
             return TransactionProcessor.CREDIT_DENIED;
         }
         boolean success = source.transfer(target, amount, dailyTransferLimit);
@@ -59,5 +54,12 @@ public class ClientController {
         } else {
             return "Transfer failed: Check status, balance, or transfer limit ($" + dailyTransferLimit + ")";
         }
+    }
+
+    private static boolean isCreditDenied(Account account, double amount, double amountLimit) {
+        String status = account.getStatus();
+        return "Verified".equals(status)
+                && !CreditScoreChecker.isAllowed(account.getCreditScore(), amount, status)
+                && Double.isFinite(amount) && amount > 0 && amount <= amountLimit;
     }
 }
