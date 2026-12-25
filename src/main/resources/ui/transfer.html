@@ -18,11 +18,11 @@
     const FAILED="Transfer failed: Check status, balance, or transfer limit ($1,000.00)";
     const q=new URLSearchParams(location.search);
     const id=q.get("id")||"ACC-1001";
-    let balance=parseFloat(q.get("balance")||"1000");
-    const status=()=>q.get("status")||getStatus(id);
+    const balance=()=>getBalance(id,q.get("balance"));
+    const status=()=>getStatus(id);
     const dayKey="sent:"+id+":"+new Date().toDateString();
     function render(){
-        $("balance").value="$"+balance.toFixed(2);
+        $("balance").value="$"+balance().toFixed(2);
         $("sendBtn").disabled=status()!=="Verified";
         if($("sendBtn").disabled) show(FAILED);
     }
@@ -35,7 +35,7 @@
         //
         //
         // the original transfer.html accepts nonexistent, closed and other non-verified target accounts.
-       // these lines fix that
+        // these lines fix that
 
 
         const target=Object.keys(USERS).find(k=>USERS[k].accountNumber===targetAccNo);
@@ -44,12 +44,12 @@
         if(amount===null)return show("Please enter a valid amount");
         const sent=Number(localStorage.getItem(dayKey)||0);
         const overDaily=Math.round((sent+amount)*100)>dailyTransferLimit*100;
-        if(status()!=="Verified"||amount<=0||amount>balance||overDaily)return show(FAILED);
-        balance-=amount;localStorage.setItem(dayKey,sent+amount);addLog(id,"Transfer -"+amount.toFixed(2));
+        if(status()!=="Verified"||amount<=0||amount>balance()||overDaily)return show(FAILED);
+        setBalance(id,balance()-amount);setBalance(target,getBalance(target)+amount);addLog(target,"Transfer +"+amount.toFixed(2));localStorage.setItem(dayKey,sent+amount);addLog(id,"Transfer -"+amount.toFixed(2));
         render();show("Transfer successful");
     };
     $("backBtn").onclick=()=>{
-        const p=new URLSearchParams(q);p.set("balance",balance);p.delete("targetAccNo");
+        const p=new URLSearchParams(q);p.set("balance",balance());p.delete("targetAccNo");
         location.href="dashboard.html?"+p;
     };
     window.addEventListener("storage",render);

@@ -38,7 +38,7 @@ public class TransferUITest extends BaseUITest {
         assertEquals(FAILED, msg());
     }
     @Test void transferBlockedWhenSuspended() {
-        open("transfer.html", "?status=Suspended");
+        open("transfer.html", "?id=ACC-1002");
         assertFalse(element("sendBtn").isEnabled());
         assertEquals(FAILED, msg());
     }
@@ -70,9 +70,9 @@ public class TransferUITest extends BaseUITest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "Closed", "Unverified" })
-    void sendDisabled(String status) {
-        open("transfer.html", "?status=" + status);
+    @CsvSource({ "ACC-1003", "ACC-1004" }) // Closed, Unverified
+    void sendDisabled(String id) {
+        open("transfer.html", "?id=" + id);
         assertFalse(element("sendBtn").isEnabled());
     }
 }

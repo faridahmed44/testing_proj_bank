@@ -1,16 +1,17 @@
 package org.example;
 
 public class TransactionProcessor {
+    public static final String CREDIT_DENIED =  // NEW
+            "Transaction denied: Credit score below 600 threshold for high-value requests.";  // NEW
 
-
-        public static boolean validateTransactionMetrics(double amount, double balance, String status, int creditScore) {
-            if (!status.equals("Verified")) return false;                                   // D1
-            if (!Double.isFinite(amount) || amount <= 0 || amount > balance) return false;  // D2
-            if (creditScore < 600 && amount > 500.0) return false;                          // D3
-            return true;
+    public static boolean validateTransactionMetrics(double amount, double balance, String status, int creditScore) {
+        if (!status.equals("Verified")) return false;                                   // D1
+        if (creditScore < 300 || creditScore > 850) {                                   // D2  // NEW
+            throw new IllegalArgumentException("Invalid credit score. Score must be between 300 and 850.");  // NEW
         }
-
-
+        if (!Double.isFinite(amount) || amount <= 0 || amount > balance) return false;  // D3  // NEW
+        return creditScore >= 600 || amount <= 500.0;                                   // D4  // NEW
+    }
 }
 
 // code in original file
