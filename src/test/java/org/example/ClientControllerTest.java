@@ -53,6 +53,35 @@ public class ClientControllerTest {
         assertEquals(4000, source.getBalance());
     }
 
+    @Test void checksCreditBeforeWithdrawal() {
+        source.setCreditScore(599);
+        assertEquals("Transaction denied: Credit score below 600 threshold for high-value requests.",
+                controller.handleWithdrawal("111", 500.01));
+        assertEquals(5000, source.getBalance());
+        assertEquals("Withdrawal successful", controller.handleWithdrawal("111", 500));
+        assertEquals(4500, source.getBalance());
+    }
+
+    @Test void checksCreditBeforeTransfer() {
+        source.setCreditScore(599);
+        assertEquals("Transaction denied: Credit score below 600 threshold for high-value requests.",
+                controller.handleTransfer("111", "222", 500.01));
+        assertEquals(5000, source.getBalance());
+        assertEquals(0, target.getBalance());
+        source.setCreditScore(600);
+        assertEquals("Transfer successful", controller.handleTransfer("111", "222", 500.01));
+        assertEquals(4499.99, source.getBalance(), 0.001);
+        assertEquals(500.01, target.getBalance(), 0.001);
+    }
+
+    @Test void validatesStoredScoreBeforeChangingBalances() {
+        source.setCreditScore(851);
+        assertThrows(IllegalArgumentException.class, () -> controller.handleWithdrawal("111", 500));
+        assertThrows(IllegalArgumentException.class, () -> controller.handleTransfer("111", "222", 500));
+        assertEquals(5000, source.getBalance());
+        assertEquals(0, target.getBalance());
+    }
+
     @Test void depositAndWithdrawalAccountNotFound() {
         assertEquals("Deposit failed: Account not found", controller.handleDeposit("999", 100));
         assertEquals("Withdrawal failed: Account not found", controller.handleWithdrawal("999", 100));
