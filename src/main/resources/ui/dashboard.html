@@ -24,13 +24,13 @@
 <script>
  const q=new URLSearchParams(location.search);
  const id=q.get("id")||"ACC-1001";
- let balance=parseFloat(q.get("balance")||"1000");
- const status=()=>q.get("status")||getStatus(id);
+ const balance=()=>getBalance(id,q.get("balance"));
+ const status=()=>getStatus(id);
  const can=()=>status()==="Verified";
  function render(){
   $("clientName").value=USERS[id].clientName;
   $("accountNumber").value=USERS[id].accountNumber;
-  $("balance").value="$"+balance.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  $("balance").value="$"+balance().toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   $("status").textContent=status();
   $("status").style.color=COLORS[status()]||"black";
   $("depositBtn").disabled=$("withdrawBtn").disabled=$("transferBtn").disabled=!can();
@@ -45,17 +45,17 @@
  $("depositBtn").onclick=()=>{
   if(!can())return;
   const amount=readAmount();if(amount===null)return;
-  balance+=amount;done("Deposit +"+amount.toFixed(2),"Deposit successful");
+  setBalance(id,balance()+amount);done("Deposit +"+amount.toFixed(2),"Deposit successful");
  };
  $("withdrawBtn").onclick=()=>{
   if(!can())return;
   const amount=readAmount();if(amount===null)return;
-  if(amount>balance)return show("Insufficient funds");
-  balance-=amount;done("Withdraw -"+amount.toFixed(2),"Withdrawal successful");
+  if(amount>balance())return show("Insufficient funds");
+  setBalance(id,balance()-amount);done("Withdraw -"+amount.toFixed(2),"Withdrawal successful");
  };
  $("transferBtn").onclick=()=>{
   if(!can())return;
-  const p=new URLSearchParams(q);p.set("balance",balance);p.set("targetAccNo",$("targetAccNo").value.trim());
+  const p=new URLSearchParams(q);p.set("balance",balance());p.set("targetAccNo",$("targetAccNo").value.trim());
   location.href="transfer.html?"+p;
  };
  $("statementBtn").onclick=()=>{

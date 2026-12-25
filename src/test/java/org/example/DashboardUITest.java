@@ -27,7 +27,7 @@ public class DashboardUITest extends BaseUITest {
             "Unverified, false, false, false"
     })
     void buttonsDependOnState(String status, boolean dep, boolean wd, boolean tr) {
-        open("dashboard.html", "?status=" + status);
+        open("dashboard.html", "?id=" + idFor(status));
         assertEquals(status, element("status").getText());
         assertEquals(dep, element("depositBtn").isEnabled());
         assertEquals(wd, element("withdrawBtn").isEnabled());
@@ -84,7 +84,7 @@ public class DashboardUITest extends BaseUITest {
             "Closed    | rgba(255, 0, 0, 1)"
     })
     void statusColour(String status, String colour) {
-        open("dashboard.html", "?status=" + status);
+        open("dashboard.html", "?id=" + idFor(status));
         assertEquals(colour, element("status").getCssValue("color"));
     }
 
@@ -101,10 +101,19 @@ public class DashboardUITest extends BaseUITest {
     @ParameterizedTest
     @CsvSource({ "depositBtn", "withdrawBtn" })
     void forcedClickIsBlocked(String button) {
-        open("dashboard.html", "?status=Closed&balance=1000");
+        open("dashboard.html", "?id=ACC-1003&balance=1000");
         type("amount", "100");
         ((JavascriptExecutor) driver).executeScript("arguments[0].disabled = false", element(button));
         element(button).click();
         assertEquals("$1,000.00", element("balance").getAttribute("value"));
+    }
+
+    private static String idFor(String status) {
+        return switch (status) {
+            case "Suspended" -> "ACC-1002";
+            case "Closed" -> "ACC-1003";
+            case "Unverified" -> "ACC-1004";
+            default -> "ACC-1001";
+        };
     }
 }
