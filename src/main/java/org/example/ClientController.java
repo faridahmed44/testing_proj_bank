@@ -22,7 +22,13 @@ public class ClientController {
     }
 
     public String handleWithdrawal(String accountNumber, double amount) {
-        if (accountService.findAccount(accountNumber) == null) return "Withdrawal failed: Account not found"; // NEW
+        Account account = accountService.findAccount(accountNumber);
+        if (account == null) {
+            return "Withdrawal failed: Account not found";
+        }
+        if (isCreditDenied(account, amount, account.getBalance())) {
+            return TransactionProcessor.CREDIT_DENIED;
+        }
         boolean success = accountService.processWithdrawal(accountNumber, amount);
         if (success) {
             return "Withdrawal successful";
@@ -39,11 +45,40 @@ public class ClientController {
             return "Transfer failed: Account not found";
         }
 
+        if (isCreditDenied(source, amount, Math.min(source.getBalance(), dailyTransferLimit))) {
+            return TransactionProcessor.CREDIT_DENIED;
+        }
         boolean success = source.transfer(target, amount, dailyTransferLimit);
         if (success) {
             return "Transfer successful";
         } else {
             return "Transfer failed: Check status, balance, or transfer limit ($" + dailyTransferLimit + ")";
         }
+    }
+
+    /** Simulates a loan request's credit decision without disbursing funds. */
+    public String handleLoanCreditCheck(String accountNumber, double amount) {
+        Account account = accountService.findAccount(accountNumber);
+        if (account == null) {
+            return "Loan credit check failed: Account not found";
+        }
+        String status = account.getStatus();
+        if (!"Verified".equals(status)) {
+            return "Loan credit check failed: Account is not verified";
+        }
+        if (!Double.isFinite(amount) || amount <= 0) {
+            return "Loan credit check failed: Invalid amount";
+        }
+        if (!CreditScoreChecker.isAllowed(account.getCreditScore(), amount, status)) {
+            return TransactionProcessor.CREDIT_DENIED;
+        }
+        return "Loan credit check passed";
+    }
+
+    private static boolean isCreditDenied(Account account, double amount, double amountLimit) {
+        String status = account.getStatus();
+        return "Verified".equals(status)
+                && !CreditScoreChecker.isAllowed(account.getCreditScore(), amount, status)
+                && Double.isFinite(amount) && amount > 0 && amount <= amountLimit;
     }
 }
