@@ -208,4 +208,60 @@ class ClientDepositIntegrationTest {
             return !rejectDeposit && delegate.processDeposit(number, amount);
         }
     }
+
+    @ParameterizedTest
+    @CsvSource({"300, 500, true", "599, 500.01, false", "600, 500.01, true", "850, 501, true"})
+    void withdrawalUsesCreditScoreBoundary(int score, double amount, boolean allowed) {
+        source.setCreditScore(score);
+        String result = controller.handleWithdrawal(SOURCE, amount);
+        assertEquals(allowed ? "Withdrawal successful" : TransactionProcessor.CREDIT_DENIED, result);
+        assertEquals(allowed ? 1000 - amount : 1000, source.getBalance(), 0.000001);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"300, 500, true", "599, 500.01, false", "600, 500.01, true", "850, 501, true"})
+    void transferUsesCreditScoreBoundary(int score, double amount, boolean allowed) {
+        source.setCreditScore(score);
+        String result = controller.handleTransfer(SOURCE, TARGET, amount);
+        assertEquals(allowed ? "Transfer successful" : TransactionProcessor.CREDIT_DENIED, result);
+        assertEquals(allowed ? 1000 - amount : 1000, source.getBalance(), 0.000001);
+        assertEquals(allowed ? 500 + amount : 500, target.getBalance(), 0.000001);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {299, 851})
+    void withdrawalRejectsInvalidCreditScore(int score) {
+        source.setCreditScore(score);
+        assertAll(
+                () -> assertEquals("Invalid credit score. Score must be between 300 and 850.",
+                        assertThrows(IllegalArgumentException.class,
+                                () -> controller.handleWithdrawal(SOURCE, 501)).getMessage()),
+                () -> assertEquals(1000, source.getBalance())
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {299, 851})
+    void transferRejectsInvalidCreditScore(int score) {
+        source.setCreditScore(score);
+        assertAll(
+                () -> assertEquals("Invalid credit score. Score must be between 300 and 850.",
+                        assertThrows(IllegalArgumentException.class,
+                                () -> controller.handleTransfer(SOURCE, TARGET, 501)).getMessage()),
+                () -> assertEquals(1000, source.getBalance()),
+                () -> assertEquals(500, target.getBalance())
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Unverified", "Suspended", "Closed"})
+    void restrictedSourceCannotUseHighValueCreditFlow(String status) {
+        Account restricted = new Account("111111111", 1000, status);
+        restricted.setCreditScore(550);
+        service.addAccount(restricted);
+        assertTrue(controller.handleWithdrawal("111111111", 501).startsWith("Withdrawal failed:"));
+        assertEquals(TRANSFER_FAILED, controller.handleTransfer("111111111", TARGET, 501));
+        assertEquals(1000, restricted.getBalance());
+        assertEquals(500, target.getBalance());
+    }
 }
