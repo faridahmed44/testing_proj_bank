@@ -56,6 +56,10 @@ public class ClientController {
         }
     }
 
+    public String handleLoanCreditCheck(String accountNumber, double amount) {
+        throw new UnsupportedOperationException("Loan credit check is not implemented");
+    }
+
     private static boolean isCreditDenied(Account account, double amount, double amountLimit) {
         String status = account.getStatus();
         return "Verified".equals(status)
