@@ -56,8 +56,23 @@ public class ClientController {
         }
     }
 
+    /** Simulates a loan request's credit decision without disbursing funds. */
     public String handleLoanCreditCheck(String accountNumber, double amount) {
-        throw new UnsupportedOperationException("Loan credit check is not implemented");
+        Account account = accountService.findAccount(accountNumber);
+        if (account == null) {
+            return "Loan credit check failed: Account not found";
+        }
+        String status = account.getStatus();
+        if (!"Verified".equals(status)) {
+            return "Loan credit check failed: Account is not verified";
+        }
+        if (!Double.isFinite(amount) || amount <= 0) {
+            return "Loan credit check failed: Invalid amount";
+        }
+        if (!CreditScoreChecker.isAllowed(account.getCreditScore(), amount, status)) {
+            return TransactionProcessor.CREDIT_DENIED;
+        }
+        return "Loan credit check passed";
     }
 
     private static boolean isCreditDenied(Account account, double amount, double amountLimit) {
