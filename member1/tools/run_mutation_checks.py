@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Run the seven Member 1 mutation checks against the original and six mutants.
 
-A mutant is counted as killed only when it compiles successfully and the
-selected test case fails. A compilation error is reported as INVALID, not killed.
-"""
 from pathlib import Path
 import subprocess
 import tempfile
